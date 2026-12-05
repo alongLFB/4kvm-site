@@ -432,7 +432,13 @@ export function MobileSearchModal({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => {
+        clearTimeout(focusTimer);
+        document.body.style.overflow = originalOverflow;
+      };
     } else {
       setQuery("");
       setSuggestions([]);
@@ -492,16 +498,16 @@ export function MobileSearchModal({
   return (
     <div className="fixed inset-0 z-50 bg-dark-950/98 backdrop-blur-2xl flex flex-col pt-[env(safe-area-inset-top,0px)] animate-in fade-in duration-200">
       {/* 顶部搜索输入栏 */}
-      <div className="p-3 border-b border-white/10 flex items-center gap-2">
+      <div className="p-3 border-b border-white/10 flex items-center gap-2 shrink-0">
         <button
           onClick={onClose}
-          className="p-2 text-gray-400 hover:text-white rounded-xl transition"
+          className="p-2 text-gray-400 hover:text-white rounded-xl transition shrink-0"
           aria-label="返回"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <form onSubmit={handleSubmit} className="flex-1 relative flex items-center">
+        <form onSubmit={handleSubmit} className="flex-1 min-w-0 relative flex items-center">
           <input
             ref={inputRef}
             id="mobile-search-input"
@@ -511,9 +517,9 @@ export function MobileSearchModal({
             autoComplete="off"
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜片名/拼音/演员 (如春或chun)..."
-            className="w-full bg-dark-900 text-sm text-white placeholder-gray-400 px-3.5 py-2.5 pl-9 pr-8 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-500"
+            className="w-full min-w-0 bg-dark-900 text-base sm:text-sm text-white placeholder-gray-400 px-3.5 py-2 pl-9 pr-8 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-500"
           />
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           {query && (
             <button
               type="button"
@@ -527,7 +533,7 @@ export function MobileSearchModal({
 
         <button
           onClick={() => handleSubmit()}
-          className="px-3.5 py-2 text-sm font-bold text-cyan-400 bg-cyan-500/10 rounded-xl border border-cyan-500/30"
+          className="px-3.5 py-2 text-sm font-bold text-cyan-400 bg-cyan-500/10 rounded-xl border border-cyan-500/30 shrink-0 whitespace-nowrap"
         >
           搜索
         </button>
@@ -619,10 +625,10 @@ export function MobileSearchModal({
                     <div className="text-sm font-medium text-white truncate">
                       <HighlightMatchedText text={item.name} query={query} />
                     </div>
-                    <div className="text-xs text-gray-400 mt-1 flex items-center gap-2 truncate">
-                      <span className="text-cyan-400">{item.type_name}</span>
-                      {item.year && <span>{item.year}</span>}
-                      {item.actor && <span>{item.actor}</span>}
+                    <div className="text-xs text-gray-400 mt-1 flex items-center gap-2 min-w-0">
+                      <span className="text-cyan-400 shrink-0 whitespace-nowrap">{item.type_name}</span>
+                      {item.year && <span className="shrink-0 whitespace-nowrap">{item.year}</span>}
+                      {item.actor && <span className="truncate min-w-0">{item.actor}</span>}
                     </div>
                   </div>
                   <Play className="w-4 h-4 text-cyan-400 shrink-0" />

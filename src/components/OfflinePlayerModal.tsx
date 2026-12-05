@@ -220,14 +220,14 @@ function OfflinePlayerModalInner({
           position: "left",
           index: 5,
           tooltip: "PWA 本地存储离线播放 · 0流量消耗",
-          html: `<span class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full select-none"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>0流量离线</span>`,
+          html: `<span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full select-none"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>0流量离线</span>`,
         },
         {
           name: "calibrateButton",
           position: "right",
           index: 15,
           tooltip: "若拖动进度条后画面卡住定格，点击此处立即强制校准关键帧与音画同步",
-          html: `<button type="button" class="calibrate-action-btn flex items-center gap-1 text-xs text-amber-300 hover:text-amber-200 font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 transition cursor-pointer select-none">⚡ 画面校准</button>`,
+          html: `<button type="button" class="calibrate-action-btn hidden sm:flex items-center gap-1 text-xs text-amber-300 hover:text-amber-200 font-semibold px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 transition cursor-pointer select-none">⚡ 画面校准</button>`,
           click: function () {
             performCalibration(true, false);
           },
@@ -237,7 +237,7 @@ function OfflinePlayerModalInner({
           position: "right",
           index: 16,
           tooltip: "若画面遇到插播广告或严重卡顿，点击直接快进 5 秒跳过卡顿片段",
-          html: `<button type="button" class="skip-action-btn flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200 font-semibold px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 transition cursor-pointer select-none">⏩ 跳过广告 (+5s)</button>`,
+          html: `<button type="button" class="skip-action-btn hidden sm:flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200 font-semibold px-2 py-0.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 transition cursor-pointer select-none">⏩ 跳过广告 (+5s)</button>`,
           click: function () {
             performCalibration(true, true);
           },
@@ -405,56 +405,67 @@ function OfflinePlayerModalInner({
       <div className="absolute w-[80vw] max-w-4xl h-[400px] bg-gradient-to-r from-emerald-500/15 via-cyan-500/15 to-blue-500/10 filter blur-[100px] pointer-events-none -z-10 opacity-70" />
 
       <div
-        className="bg-[#0a0d16]/95 border border-white/[0.08] rounded-3xl w-full max-w-5xl flex flex-col shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] overflow-hidden overscroll-contain relative"
+        className="bg-[#0a0d16]/95 border border-white/[0.08] rounded-2xl sm:rounded-3xl w-full max-w-5xl max-h-[92dvh] flex flex-col shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] overflow-y-auto overscroll-contain relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/[0.08] flex items-center justify-between bg-[#06080e]/95 backdrop-blur-xl gap-2">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            {/* 移动端专享返回按钮 */}
+        <div className="p-3 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between bg-[#06080e]/95 backdrop-blur-xl gap-2.5 shrink-0">
+          <div className="flex items-center justify-between gap-2 min-w-0 sm:flex-1">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              {/* 移动端专享返回按钮 */}
+              <button
+                onClick={onClose}
+                className="p-1.5 text-gray-300 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center gap-0.5 transition cursor-pointer shrink-0"
+                title="返回下载中心"
+                aria-label="返回下载中心"
+              >
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                <span className="text-xs font-bold text-gray-200 hidden sm:inline">返回</span>
+              </button>
+
+              <div className="hidden sm:flex w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)] shrink-0">
+                <Play className="w-4 h-4 fill-current ml-0.5" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display text-sm sm:text-base font-black text-white flex items-center gap-1.5 sm:gap-2 min-w-0">
+                  <span className="truncate">{vodName}</span>
+                  <span className="text-[11px] sm:text-xs font-bold text-emerald-400 px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 shrink-0 whitespace-nowrap shadow-sm">
+                    {episodeName}
+                  </span>
+                  <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                    <HardDrive className="w-3 h-3" />
+                    本地 0 流量离线播
+                  </span>
+                  <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 shrink-0 whitespace-nowrap">
+                    <ShieldCheck className="w-3 h-3 text-cyan-400" />
+                    防定格看门狗守护
+                  </span>
+                </h3>
+              </div>
+            </div>
+
             <button
               onClick={onClose}
-              className="p-1.5 -ml-1 text-gray-300 hover:text-white rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 flex items-center gap-1 transition cursor-pointer shrink-0"
-              title="返回下载中心"
-              aria-label="返回下载中心"
+              className="sm:hidden text-gray-400 hover:text-white p-1.5 rounded-xl hover:bg-white/10 active:scale-90 transition cursor-pointer shrink-0"
+              title="关闭播放器"
             >
-              <ChevronLeft className="w-5 h-5 text-emerald-400" />
-              <span className="text-xs font-bold text-gray-200">返回</span>
+              <X className="w-5 h-5" />
             </button>
-
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)] shrink-0">
-              <Play className="w-4 h-4 fill-current ml-0.5" />
-            </div>
-
-            <div className="min-w-0">
-              <h3 className="font-display text-sm sm:text-base font-black text-white flex items-center gap-2 truncate">
-                <span>{vodName}</span>
-                <span className="text-xs font-bold text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 shrink-0 shadow-sm">
-                  {episodeName}
-                </span>
-                <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                  <HardDrive className="w-3 h-3" />
-                  本地 0 流量离线播
-                </span>
-                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20">
-                  <ShieldCheck className="w-3 h-3 text-cyan-400" />
-                  防定格看门狗守护
-                </span>
-              </h3>
-            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
             {/* 快捷导出视频按钮 (iOS / 移动端可直接存入相册) */}
             {onExport && (
               <button
                 type="button"
                 onClick={onExport}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1.5 transition border border-emerald-500/35 shadow-sm cursor-pointer"
+                className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-[11px] sm:text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1 sm:gap-1.5 transition border border-emerald-500/35 shadow-sm cursor-pointer whitespace-nowrap"
                 title="导出视频至本地文件或直接存入 iOS 相册"
               >
-                <ArrowDownToLine className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">导出到相册</span>
+                <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                <span>导出</span>
+                <span className="hidden sm:inline">到相册</span>
               </button>
             )}
 
@@ -463,11 +474,11 @@ function OfflinePlayerModalInner({
               type="button"
               onClick={() => performCalibration(true, false)}
               disabled={calibrating}
-              className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 transition border border-amber-500/30 shadow-sm cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-[11px] sm:text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 sm:gap-1.5 transition border border-amber-500/30 shadow-sm cursor-pointer disabled:opacity-50 whitespace-nowrap"
               title="若拖拽进度条后画面定格不动，点击此处立即微调对齐关键帧"
             >
-              <Zap className={`w-3.5 h-3.5 ${calibrating ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">对齐关键帧</span>
+              <Zap className={`w-3.5 h-3.5 shrink-0 ${calibrating ? "animate-spin" : ""}`} />
+              <span>对齐关键帧</span>
             </button>
 
             {/* 顶栏跳过卡顿/广告按钮 */}
@@ -475,47 +486,47 @@ function OfflinePlayerModalInner({
               type="button"
               onClick={() => performCalibration(true, true)}
               disabled={calibrating}
-              className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1.5 transition border border-cyan-500/30 shadow-sm cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 text-[11px] sm:text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1 sm:gap-1.5 transition border border-cyan-500/30 shadow-sm cursor-pointer disabled:opacity-50 whitespace-nowrap"
               title="若画面卡在广告页面或严重黑屏，点击直接快进 5 秒跳过"
             >
-              <FastForward className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">跨越 (+5s)</span>
+              <FastForward className="w-3.5 h-3.5 shrink-0" />
+              <span>跨越 (+5s)</span>
             </button>
 
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-white p-2 rounded-xl hover:bg-white/10 active:scale-90 transition cursor-pointer flex items-center gap-1 shrink-0"
+              className="hidden sm:flex text-gray-400 hover:text-white p-2 rounded-xl hover:bg-white/10 active:scale-90 transition cursor-pointer items-center gap-1 shrink-0"
               title="关闭播放器"
             >
-              <span className="text-xs text-gray-400 hidden sm:inline">关闭</span>
+              <span className="text-xs text-gray-400">关闭</span>
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* Video Player Area with ArtPlayer */}
-        <div className="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
+        <div className={`relative w-full bg-black flex items-center justify-center overflow-hidden ${playbackError ? "min-h-[300px] sm:aspect-video" : "aspect-video"}`}>
           <div ref={containerRef} className="w-full h-full" />
 
           {/* 异常防护与优雅提示浮层 (彻底遏制无限重试卡顿) */}
           {playbackError && (
-            <div className="absolute inset-0 z-30 bg-[#06080e]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center text-gray-200">
-              <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-[0_0_30px_rgba(244,63,94,0.25)]">
-                <AlertTriangle className="w-8 h-8" />
+            <div className="absolute inset-0 z-30 bg-[#06080e]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-4 sm:p-6 text-center text-gray-200 overflow-y-auto">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-3 sm:mb-4 shadow-[0_0_30px_rgba(244,63,94,0.25)] shrink-0">
+                <AlertTriangle className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
-              <h4 className="font-display text-lg font-black text-white mb-2">{playbackError.message}</h4>
-              <p className="text-xs sm:text-sm text-gray-400 max-w-md leading-relaxed mb-6 font-normal">
+              <h4 className="font-display text-base sm:text-lg font-black text-white mb-1.5 sm:mb-2">{playbackError.message}</h4>
+              <p className="text-xs sm:text-sm text-gray-400 max-w-md leading-relaxed mb-4 sm:mb-6 font-normal">
                 {playbackError.detail}
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                 {onExport && (
                   <button
                     type="button"
                     onClick={onExport}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-dark-950 font-black text-xs sm:text-sm flex items-center gap-2 transition active:scale-95 shadow-[0_4px_25px_rgba(16,185,129,0.35)] cursor-pointer"
+                    className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-dark-950 font-black text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition active:scale-95 shadow-[0_4px_25px_rgba(16,185,129,0.35)] cursor-pointer"
                   >
-                    <ArrowDownToLine className="w-4 h-4" />
-                    <span>立即导出视频 (存入相册/文件)</span>
+                    <ArrowDownToLine className="w-4 h-4 shrink-0" />
+                    <span>立即导出视频</span>
                   </button>
                 )}
                 <button
@@ -528,15 +539,15 @@ function OfflinePlayerModalInner({
                       artRef.current.video.play().catch(() => {});
                     }
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/10"
+                  className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/10"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                   <span>重新加载</span>
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white font-medium text-xs sm:text-sm transition cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white font-medium text-xs sm:text-sm transition cursor-pointer"
                 >
                   退出播放
                 </button>

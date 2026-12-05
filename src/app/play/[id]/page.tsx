@@ -515,15 +515,15 @@ export default function PlayPage() {
 
   return (
     <div className="space-y-8 sm:space-y-12">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-        <div className="lg:col-span-2 space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
+        <div className="lg:col-span-2 min-w-0 space-y-4 sm:space-y-5">
           {historyPrompt && (
-            <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-300 shadow-[0_0_25px_rgba(6,182,212,0.15)] backdrop-blur-md">
-              <span className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                <span>已为您自动定位至上次观看的【<strong className="text-white font-bold">{historyPrompt.epName}</strong>】({historyPrompt.timeText})</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-300 shadow-[0_0_25px_rgba(6,182,212,0.15)] backdrop-blur-md">
+              <span className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
+                <span className="leading-snug break-words">已为您自动定位至上次观看的【<strong className="text-white font-bold">{historyPrompt.epName}</strong>】({historyPrompt.timeText})</span>
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 shrink-0 ml-auto">
                 <button
                   type="button"
                   onClick={() => {
@@ -539,14 +539,14 @@ export default function PlayPage() {
                       window.history.replaceState(null, "", newUrl.toString());
                     }
                   }}
-                  className="hover:text-white underline underline-offset-2 cursor-pointer font-medium"
+                  className="hover:text-white underline underline-offset-2 cursor-pointer font-medium whitespace-nowrap"
                 >
                   从头播放
                 </button>
                 <button
                   type="button"
                   onClick={() => setHistoryPrompt(null)}
-                  className="text-gray-400 hover:text-white cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-white/10"
+                  className="text-gray-400 hover:text-white cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-white/10 shrink-0"
                 >
                   ✕
                 </button>
@@ -577,35 +577,45 @@ export default function PlayPage() {
           </div>
 
           {/* Main Info Glass Panel */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-[#0c0f18]/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-[#0c0f18]/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl space-y-4 sm:space-y-5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
               <div className="min-w-0">
-                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  <span>{item.name}</span>
-                  <span className="text-xs sm:text-sm font-bold text-cyan-400 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 shrink-0 shadow-sm">
+                <h1 className="font-display text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight flex flex-wrap items-center gap-2 sm:gap-3">
+                  <span className="break-words">{item.name}</span>
+                  <span className="text-xs sm:text-sm font-bold text-cyan-400 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 shrink-0 shadow-sm">
                     {currentEpisode.name}
                   </span>
                 </h1>
-                <p className="text-xs text-gray-400 mt-2 font-medium">
+                <p className="text-xs text-gray-400 mt-2 font-medium leading-relaxed break-words">
                   {item.year} · {item.area} · {item.lang} · {item.type_name} · 当前线路：<span className="text-gray-200 font-semibold">{currentSource.sourceName}</span>
                 </p>
                 <div className="flex items-center gap-2 mt-2.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300 shadow-sm select-none">
+                  <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300 shadow-sm select-none">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-white whitespace-nowrap">
                       🔥 {onlineStats.currentTargetOnline}
                     </span>
-                    <span className="text-cyan-400/90 font-medium">人正在观影</span>
+                    <span className="text-cyan-400/90 font-medium whitespace-nowrap">人正在观影</span>
                     <span className="text-white/20 mx-0.5">·</span>
-                    <span className="text-gray-400">
+                    <span className="text-gray-400 whitespace-nowrap">
                       全站 <strong className="text-white font-semibold">{onlineStats.totalOnline}</strong> 人在线
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Action Buttons with Tactile Elevation */}
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {/* Action Buttons with Tactile Elevation - Balanced 3+1 mobile grid, single row on sm+ */}
+              <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+                {/* Watch Party Button (Primary CTA: full-width hero row on mobile, inline on sm+) */}
+                <button
+                  type="button"
+                  onClick={handleOpenCreateRoom}
+                  className="col-span-3 sm:col-span-1 sm:order-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-black text-dark-950 flex items-center justify-center gap-1.5 transition-all shadow-[0_4px_20px_rgba(6,182,212,0.3)] active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>邀请好友一起看</span>
+                </button>
+
                 {/* Favorite Button */}
                 <button
                   type="button"
@@ -621,7 +631,7 @@ export default function PlayPage() {
                       year: item.year,
                     });
                   }}
-                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border active:scale-95 cursor-pointer ${
+                  className={`sm:order-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border active:scale-95 cursor-pointer whitespace-nowrap ${
                     favorited
                       ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
                       : "bg-white/[0.06] hover:bg-white/[0.12] text-gray-200 border-white/10"
@@ -629,7 +639,7 @@ export default function PlayPage() {
                   title={favorited ? "点击取消收藏" : "收藏该影片并多端同步"}
                 >
                   <Star
-                    className={`w-4 h-4 ${
+                    className={`w-4 h-4 shrink-0 ${
                       favorited ? "fill-amber-400 text-amber-400" : "text-amber-400"
                     }`}
                   />
@@ -640,28 +650,22 @@ export default function PlayPage() {
                 <button
                   type="button"
                   onClick={handleOpenDownloadModal}
-                  className="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1.5 transition-all border border-cyan-500/35 hover:border-cyan-500/50 shadow-sm cursor-pointer active:scale-95"
+                  className="sm:order-2 px-2.5 sm:px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center justify-center gap-1.5 transition-all border border-cyan-500/35 hover:border-cyan-500/50 shadow-sm cursor-pointer active:scale-95 whitespace-nowrap"
                   title="离线下载当前视频或全集"
                 >
-                  <Download className="w-4 h-4 text-cyan-400" />
+                  <Download className="w-4 h-4 text-cyan-400 shrink-0" />
                   <span>下载</span>
                 </button>
 
-                {/* Watch Party Button */}
+                {/* Share Button */}
                 <button
-                  onClick={handleOpenCreateRoom}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-black text-dark-950 flex items-center gap-1.5 transition-all shadow-[0_4px_20px_rgba(6,182,212,0.3)] active:scale-95 cursor-pointer"
-                >
-                  <Users className="w-4 h-4" />
-                  <span>邀请好友一起看</span>
-                </button>
-
-                <button
+                  type="button"
                   onClick={handleShare}
-                  className="px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-gray-200 flex items-center gap-1.5 transition border border-white/10 active:scale-95 cursor-pointer"
+                  className="sm:order-4 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-gray-200 flex items-center justify-center gap-1.5 transition border border-white/10 active:scale-95 cursor-pointer whitespace-nowrap"
                 >
-                  <Share2 className="w-4 h-4 text-cyan-400" />
-                  <span>{copied ? "已复制链接" : "分享"}</span>
+                  <Share2 className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span className="sm:hidden">{copied ? "已复制" : "分享"}</span>
+                  <span className="hidden sm:inline">{copied ? "已复制链接" : "分享"}</span>
                 </button>
               </div>
             </div>
@@ -721,11 +725,11 @@ export default function PlayPage() {
         </div>
 
         {/* Right Rail: Cyber-Console Episode Selector & Source Switcher */}
-        <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-[#0c0f18]/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl space-y-5">
+        <div className="min-w-0 space-y-6">
+          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#0c0f18]/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl space-y-5">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-gray-400 mb-3">
-                <Radio className="w-3.5 h-3.5 text-cyan-400" />
+                <Radio className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>切换播放源专线</span>
               </div>
               <div className="flex flex-col gap-2">
@@ -735,17 +739,17 @@ export default function PlayPage() {
                     <button
                       key={idx}
                       onClick={() => handleSourceChange(idx)}
-                      className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all duration-200 cursor-pointer active:scale-98 ${
+                      className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition-all duration-200 cursor-pointer active:scale-98 ${
                         isCurrent
                           ? "bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
                           : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border border-white/[0.06]"
                       }`}
                     >
-                      <span className="flex items-center gap-2">
-                        {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />}
-                        {src.sourceName}
+                      <span className="flex items-center gap-2 min-w-0">
+                        {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />}
+                        <span className="truncate">{src.sourceName}</span>
                       </span>
-                      <span className="text-[11px] opacity-70 font-mono">共 {src.episodes.length} 集</span>
+                      <span className="text-[11px] opacity-70 font-mono shrink-0 whitespace-nowrap">共 {src.episodes.length} 集</span>
                     </button>
                   );
                 })}
@@ -776,7 +780,7 @@ export default function PlayPage() {
             </div>
 
             {/* Episode Selector Buttons */}
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 sm:gap-2.5 max-h-[380px] overflow-y-auto p-0.5 pr-1">
               {(isEpReversed
                 ? currentSource.episodes.map((ep, idx) => ({ ep, idx })).reverse()
                 : currentSource.episodes.map((ep, idx) => ({ ep, idx }))
@@ -786,13 +790,14 @@ export default function PlayPage() {
                   <button
                     key={idx}
                     onClick={() => handleEpisodeChange(idx)}
-                    className={`py-3 px-2 rounded-xl text-xs font-black transition-all duration-200 flex items-center justify-center text-center cursor-pointer active:scale-95 ${
+                    title={ep.name}
+                    className={`py-2.5 sm:py-3 px-2 rounded-xl text-xs font-black transition-all duration-200 flex items-center justify-center text-center cursor-pointer active:scale-95 min-w-0 ${
                       isActive
-                        ? "bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-500 text-dark-950 shadow-[0_0_20px_rgba(6,182,212,0.4)] scale-[1.03]"
+                        ? "bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-500 text-dark-950 shadow-[0_0_16px_rgba(6,182,212,0.4)] ring-1 ring-cyan-300/60"
                         : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border border-white/[0.06] hover:border-cyan-500/30"
                     }`}
                   >
-                    {ep.name}
+                    <span className="truncate">{ep.name}</span>
                   </button>
                 );
               })}
@@ -804,19 +809,19 @@ export default function PlayPage() {
       {/* 系列续作 / 联动作品推荐 */}
       {seriesList.length > 0 && (
         <section className="space-y-4 pt-8 border-t border-white/10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-5 bg-gradient-to-b from-cyan-400 to-blue-500 rounded-full" />
-              <Layers className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-lg font-bold text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-1.5 h-5 bg-gradient-to-b from-cyan-400 to-blue-500 rounded-full shrink-0" />
+              <Layers className="w-5 h-5 text-cyan-400 shrink-0" />
+              <h2 className="text-base sm:text-lg font-bold text-white truncate">
                 《{seriesBaseName}》系列作品 & 续作精选
               </h2>
             </div>
-            <span className="text-xs text-cyan-400/80 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-0.5 rounded-full font-mono">
+            <span className="text-xs text-cyan-400/80 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-0.5 rounded-full font-mono shrink-0 whitespace-nowrap">
               共 {seriesList.length} 部相关作品
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {seriesList.map((rec) => (
               <MovieCard key={rec.id} item={rec} />
             ))}
@@ -827,22 +832,22 @@ export default function PlayPage() {
       {/* 同类热门推荐 */}
       {genreList.length > 0 && (
         <section className={`space-y-4 ${seriesList.length > 0 ? "pt-6" : "pt-8 border-t border-white/10"}`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-5 bg-gradient-to-b from-amber-400 to-orange-500 rounded-full" />
-              <Flame className="w-5 h-5 text-amber-400" />
-              <h2 className="text-lg font-bold text-white">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-1.5 h-5 bg-gradient-to-b from-amber-400 to-orange-500 rounded-full shrink-0" />
+              <Flame className="w-5 h-5 text-amber-400 shrink-0" />
+              <h2 className="text-base sm:text-lg font-bold text-white truncate">
                 同类热门{item?.sub_type ? ` · ${item.sub_type}` : item?.type_name ? ` · ${item.type_name}` : ""}推荐
               </h2>
             </div>
             <Link
               href={`/search?type=${encodeURIComponent(item?.type_name || "全部")}`}
-              className="text-xs text-gray-400 hover:text-cyan-400 transition"
+              className="text-xs text-gray-400 hover:text-cyan-400 transition shrink-0 whitespace-nowrap"
             >
               查看更多 &gt;
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {genreList.map((rec) => (
               <MovieCard key={rec.id} item={rec} />
             ))}

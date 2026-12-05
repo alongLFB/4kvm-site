@@ -50,8 +50,8 @@ export function PasscodeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-dark-900 border border-white/10 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] animate-in fade-in duration-200">
+      <div className="bg-dark-900 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-sm max-h-[90dvh] overflow-y-auto space-y-5 shadow-2xl relative">
         {/* 关闭按钮 */}
         <button
           onClick={onClose}

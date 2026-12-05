@@ -57,13 +57,13 @@ export default function HistoryPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-dark-900 border border-white/10">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <History className="w-6 h-6 text-gold-400 shrink-0" />
-          <div>
+          <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-bold text-white">
               观看历史与收藏夹
             </h1>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-gray-400 mt-0.5 break-words">
               {user
                 ? `已登录「${user.name}」· 与 alonglfb-tv 客户端实时云同步`
                 : "当前为游客模式 · 登录即可在手机、电脑与客户端间同步"}
@@ -144,26 +144,26 @@ export default function HistoryPage() {
               <Link
                 key={idx}
                 href={`/play/${h.vodId}?src=${h.sourceIndex || 0}&ep=${h.episodeIndex || 0}&t=${h.currentTime || 0}`}
-                className="p-4 rounded-xl bg-dark-850 border border-white/5 hover:border-gold-500/40 transition flex gap-3 group"
+                className="p-3.5 sm:p-4 rounded-xl bg-dark-850 border border-white/5 hover:border-gold-500/40 transition flex gap-3 group min-w-0"
               >
                 <img
                   src={h.vodPic}
                   alt={h.vodName}
-                  className="w-16 h-24 object-cover rounded-lg bg-dark-800"
+                  className="w-16 h-24 object-cover rounded-lg bg-dark-800 shrink-0"
                 />
                 <div className="flex flex-col justify-between flex-1 min-w-0">
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-sm font-bold text-white group-hover:text-gold-400 truncate">
                       {h.vodName}
                     </h3>
-                    <p className="text-xs text-gold-400/80 mt-1 font-semibold">
+                    <p className="text-xs text-gold-400/80 mt-1 font-semibold truncate">
                       {h.episodeName}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1">
-                    <span>播放至: {formatSeconds(h.currentTime)}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-cyan-400 opacity-0 group-hover:opacity-100 transition flex items-center gap-1 font-medium">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 pt-1">
+                    <span className="truncate">播放至: {formatSeconds(h.currentTime)}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="hidden sm:flex text-cyan-400 opacity-0 group-hover:opacity-100 transition items-center gap-1 font-medium whitespace-nowrap">
                         <Play className="w-3 h-3 fill-cyan-400" />
                         继续观看
                       </span>
@@ -174,7 +174,7 @@ export default function HistoryPage() {
                           e.stopPropagation();
                           deleteHistoryItem(h.vodId);
                         }}
-                        className="p-1 rounded-md text-gray-500 hover:text-red-400 hover:bg-white/10 transition cursor-pointer"
+                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/10 transition cursor-pointer shrink-0"
                         title="从云端与本地删除此记录"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -195,28 +195,28 @@ export default function HistoryPage() {
           {favorites.map((fav) => (
             <div
               key={fav.vodId}
-              className="p-4 rounded-xl bg-dark-850 border border-white/5 hover:border-cyan-500/40 transition flex gap-3 group"
+              className="p-3.5 sm:p-4 rounded-xl bg-dark-850 border border-white/5 hover:border-cyan-500/40 transition flex gap-3 group min-w-0"
             >
               <img
                 src={fav.vodPic}
                 alt={fav.vodName}
-                className="w-16 h-24 object-cover rounded-lg bg-dark-800"
+                className="w-16 h-24 object-cover rounded-lg bg-dark-800 shrink-0"
               />
               <div className="flex flex-col justify-between flex-1 min-w-0">
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-white truncate">
                     {fav.vodName}
                   </h3>
-                  <p className="text-xs text-cyan-400/80 mt-1 font-semibold">
+                  <p className="text-xs text-cyan-400/80 mt-1 font-semibold truncate">
                     {fav.vodRemarks || fav.typeName || "精选"}
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-xs pt-2">
+                <div className="flex items-center justify-between gap-2 text-xs pt-2">
                   <Link
                     href={`/play/${fav.vodId}`}
-                    className="text-cyan-400 hover:underline font-semibold flex items-center gap-1"
+                    className="text-cyan-400 hover:underline font-semibold flex items-center gap-1 whitespace-nowrap"
                   >
-                    <Play className="w-3 h-3 fill-cyan-400" />
+                    <Play className="w-3 h-3 fill-cyan-400 shrink-0" />
                     去播放
                   </Link>
                   <button
@@ -229,7 +229,7 @@ export default function HistoryPage() {
                         remarks: fav.vodRemarks,
                       })
                     }
-                    className="text-gray-400 hover:text-red-400 transition"
+                    className="text-gray-400 hover:text-red-400 transition whitespace-nowrap py-1"
                   >
                     取消收藏
                   </button>

@@ -59,14 +59,14 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-lg bg-dark-900 border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto scrollbar-thin">
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2 text-base font-bold text-white">
-            <Settings className="w-5 h-5 text-gold-400" />
-            👑 房主管理 · 房间属性与权限设置
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
+      <div className="relative w-full max-w-lg bg-dark-900 border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[90dvh] overflow-y-auto scrollbar-thin">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-white min-w-0 flex-1">
+            <Settings className="w-5 h-5 text-gold-400 shrink-0" />
+            <span className="truncate">👑 房主管理 · 房间属性与权限设置</span>
           </div>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-white rounded-lg">
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -86,7 +86,7 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
           {/* Visibility */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2">可见范围</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsPublic(true)}
@@ -96,8 +96,8 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Globe className={`w-4 h-4 mt-0.5 ${isPublic ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Globe className={`w-4 h-4 mt-0.5 shrink-0 ${isPublic ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">🌐 公开放映</p>
                   <p className="text-[11px] text-gray-400">免密公开在广场大厅</p>
                 </div>
@@ -112,8 +112,8 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Lock className={`w-4 h-4 mt-0.5 ${!isPublic ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Lock className={`w-4 h-4 mt-0.5 shrink-0 ${!isPublic ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">🔒 私密放映</p>
                   <p className="text-[11px] text-gray-400">需凭口令方可进入</p>
                 </div>
@@ -140,7 +140,7 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
           {/* Unified Control Mode */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2">视频操作权限 (进度控制 / 换集 / 换源 / 换片)</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -153,8 +153,8 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Zap className={`w-4 h-4 mt-0.5 ${controlMode === "free" ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Zap className={`w-4 h-4 mt-0.5 shrink-0 ${controlMode === "free" ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">⚡ 全员自由控播</p>
                   <p className="text-[11px] text-gray-400">所有成员均可自由控制进度/换集换源</p>
                 </div>
@@ -172,8 +172,8 @@ export function RoomSettingsModal({ room, isOpen, onClose, onSaved }: RoomSettin
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Crown className={`w-4 h-4 mt-0.5 ${controlMode === "host" ? "text-gold-400" : "text-gray-500"}`} />
-                <div>
+                <Crown className={`w-4 h-4 mt-0.5 shrink-0 ${controlMode === "host" ? "text-gold-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">👑 仅房主控播</p>
                   <p className="text-[11px] text-gray-400">仅房主能控制进度/换集换源，观众同步跟随</p>
                 </div>

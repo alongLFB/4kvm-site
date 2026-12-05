@@ -690,8 +690,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   // Password Prompt Screen
   if (passwordRequired && room) {
     return (
-      <div className="py-24 max-w-md mx-auto space-y-6">
-        <div className="p-8 rounded-3xl bg-dark-900 border border-white/10 shadow-2xl space-y-5 text-center">
+      <div className="py-16 sm:py-24 max-w-md mx-auto space-y-6">
+        <div className="p-5 sm:p-8 rounded-3xl bg-dark-900 border border-white/10 shadow-2xl space-y-5 text-center">
           <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto shadow-lg">
             <Lock className="w-7 h-7" />
           </div>
@@ -754,9 +754,9 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     <div className="space-y-6">
       {/* Permission Alert Toast */}
       {permissionTip && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[999999] px-4 py-2 bg-amber-500 text-dark-950 font-bold text-xs rounded-full shadow-2xl animate-in fade-in slide-in-from-top-4 flex items-center gap-1.5">
-          <Lock className="w-3.5 h-3.5" />
-          {permissionTip}
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[999999] w-max max-w-[calc(100vw-2rem)] px-3.5 sm:px-4 py-2 bg-amber-500 text-dark-950 font-bold text-xs rounded-2xl sm:rounded-full shadow-2xl animate-in fade-in slide-in-from-top-4 flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span className="leading-snug">{permissionTip}</span>
         </div>
       )}
 
@@ -867,7 +867,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       {/* Main Grid: Player + Interaction Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Left 2 Cols: Dedicated Room Video Player */}
-        <div className="lg:col-span-2 space-y-3 sm:space-y-4 relative group">
+        <div className="lg:col-span-2 min-w-0 space-y-3 sm:space-y-4 relative group">
           {/* Floating Speaker Overlay Badge */}
           {otherSpeaking.length > 0 && (
             <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-40 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-black/85 border border-emerald-500/40 text-emerald-300 text-[11px] sm:text-xs font-bold backdrop-blur-md flex items-center gap-1.5 sm:gap-2 shadow-2xl animate-in fade-in slide-in-from-top-2">
@@ -970,13 +970,13 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                     }
                     setChangeVodModalOpen(true);
                   }}
-                  className="w-full p-2.5 rounded-xl bg-gradient-to-r from-blue-600/10 to-cyan-500/10 hover:from-blue-600/20 hover:to-cyan-500/20 border border-cyan-500/20 text-cyan-400 text-xs font-bold transition flex items-center justify-between"
+                  className="w-full p-2.5 rounded-xl bg-gradient-to-r from-blue-600/10 to-cyan-500/10 hover:from-blue-600/20 hover:to-cyan-500/20 border border-cyan-500/20 text-cyan-400 text-xs font-bold transition flex items-center justify-between gap-2"
                 >
-                  <span className="flex items-center gap-2">
-                    <Film className="w-4 h-4 text-cyan-400" />
-                    <span>正在放映：《{room.vodName}》</span>
+                  <span className="flex items-center gap-2 min-w-0 flex-1">
+                    <Film className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span className="truncate">正在放映：《{room.vodName}》</span>
                   </span>
-                  <span className="text-[11px] underline">更换影片 →</span>
+                  <span className="text-[11px] underline shrink-0 whitespace-nowrap">更换影片 →</span>
                 </button>
 
                 {/* 1. Line / Source Switcher */}
@@ -1001,17 +1001,17 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                           key={idx}
                           type="button"
                           onClick={() => handleSwitchSource(idx)}
-                          className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
+                          className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition ${
                             isCurrent
                               ? "bg-cyan-500/20 border-2 border-cyan-400 text-cyan-300 shadow-md shadow-cyan-500/10 font-bold"
                               : "bg-dark-800 hover:bg-dark-700 text-gray-300 border border-white/5"
                           } ${!canSwitch ? "cursor-not-allowed opacity-80" : ""}`}
                         >
-                          <span className="flex items-center gap-2">
-                            <span className={`w-2 h-2 rounded-full ${isCurrent ? "bg-cyan-400 animate-pulse" : "bg-gray-600"}`} />
-                            <span>{src.sourceName}</span>
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrent ? "bg-cyan-400 animate-pulse" : "bg-gray-600"}`} />
+                            <span className="truncate">{src.sourceName}</span>
                           </span>
-                          <span className="text-[11px] opacity-75">{src.episodes.length} 集</span>
+                          <span className="text-[11px] opacity-75 shrink-0 whitespace-nowrap">{src.episodes.length} 集</span>
                         </button>
                       );
                     })}
@@ -1020,25 +1020,26 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 
                 {/* 2. Episode Grid */}
                 <div className="space-y-2 pt-3 border-t border-white/10">
-                  <div className="flex items-center justify-between text-xs font-bold text-white">
-                    <span className="flex items-center gap-1.5">
-                      <List className="w-3.5 h-3.5 text-cyan-400" />
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-white">
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <List className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                       剧集列表
                     </span>
-                    <span className="text-gray-400 text-[11px]">当前: {room.episodeName}</span>
+                    <span className="text-gray-400 text-[11px] truncate min-w-0">当前: {room.episodeName}</span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto p-0.5 pr-1">
                     {episodes.map((ep, idx) => {
                       const isEpActive = room.episodeIndex === idx;
                       return (
                         <button
                           key={idx}
                           type="button"
+                          title={ep.name}
                           onClick={() => handleSwitchEpisode(idx, ep)}
-                          className={`p-2.5 rounded-xl text-xs font-semibold transition ${
+                          className={`p-2.5 rounded-xl text-xs font-semibold transition truncate min-w-0 ${
                             isEpActive
-                              ? "bg-cyan-500 text-dark-950 font-black shadow-md shadow-cyan-500/20 scale-[1.02]"
+                              ? "bg-cyan-500 text-dark-950 font-black shadow-md shadow-cyan-500/20 ring-1 ring-cyan-300/60"
                               : "bg-dark-800 text-gray-300 hover:bg-dark-700 hover:text-white border border-white/5"
                           } ${!canSwitch && !isEpActive ? "opacity-75 cursor-not-allowed" : ""}`}
                         >
@@ -1064,20 +1065,20 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                       }`}
                     >
                       {!msg.isSystem && (
-                        <div className="flex items-center justify-between text-gray-500 text-[10px]">
-                          <span className="font-bold text-cyan-400 flex items-center gap-1">
-                            <span>{msg.senderAvatar || "🐱"}</span>
-                            <span>{msg.senderName}</span>
+                        <div className="flex items-center justify-between gap-2 text-gray-500 text-[10px]">
+                          <span className="font-bold text-cyan-400 flex items-center gap-1 min-w-0 flex-1">
+                            <span className="shrink-0">{msg.senderAvatar || "🐱"}</span>
+                            <span className="truncate">{msg.senderName}</span>
                             {msg.senderDevice && (
-                              <span className="text-[9px] text-gray-400 bg-dark-900 px-1 py-0.2 rounded font-normal">
+                              <span className="text-[9px] text-gray-400 bg-dark-900 px-1 py-0.5 rounded font-normal shrink-0 whitespace-nowrap">
                                 {msg.senderDevice}
                               </span>
                             )}
                           </span>
-                          <span>{msg.time}</span>
+                          <span className="shrink-0 whitespace-nowrap">{msg.time}</span>
                         </div>
                       )}
-                      <p className={msg.isSystem ? "font-medium" : "text-white font-medium pl-5"}>{msg.text}</p>
+                      <p className={`break-words ${msg.isSystem ? "font-medium" : "text-white font-medium pl-5"}`}>{msg.text}</p>
                     </div>
                   ))}
                 </div>
@@ -1103,11 +1104,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
                       placeholder="说点什么，全员实时同步..."
-                      className="flex-1 bg-dark-800 text-base sm:text-xs text-white placeholder-gray-500 px-3.5 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-500"
+                      className="flex-1 min-w-0 bg-dark-800 text-base sm:text-xs text-white placeholder-gray-500 px-3.5 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-500"
                     />
                     <button
                       type="submit"
-                      className="p-2 rounded-xl bg-cyan-500 text-dark-950 font-bold hover:bg-cyan-400 transition"
+                      className="p-2.5 rounded-xl bg-cyan-500 text-dark-950 font-bold hover:bg-cyan-400 transition shrink-0"
                     >
                       <Send className="w-4 h-4" />
                     </button>
@@ -1120,15 +1121,16 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
               <div className="flex-1 overflow-y-auto p-4 space-y-2.5 scrollbar-thin">
                 {/* Host Admin Bar */}
                 {isHost && (
-                  <div className="p-2.5 rounded-xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-between text-[11px]">
-                    <span className="text-gold-400 font-bold flex items-center gap-1">
-                      <Shield className="w-3.5 h-3.5" /> 房主管理视角 (敏感明文信息)
+                  <div className="p-2.5 rounded-xl bg-gold-500/10 border border-gold-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-gold-400 font-bold flex items-center gap-1 min-w-0">
+                      <Shield className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">房主管理视角 (敏感明文信息)</span>
                     </span>
                     <button
                       onClick={() => setShowFullIp(!showFullIp)}
-                      className="text-gold-300 hover:text-white flex items-center gap-1 font-semibold"
+                      className="text-gold-300 hover:text-white flex items-center gap-1 font-semibold shrink-0 whitespace-nowrap"
                     >
-                      {showFullIp ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      {showFullIp ? <EyeOff className="w-3.5 h-3.5 shrink-0" /> : <Eye className="w-3.5 h-3.5 shrink-0" />}
                       {showFullIp ? "隐藏明文 IP" : "查看完整 IP"}
                     </button>
                   </div>
@@ -1144,9 +1146,9 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                       key={m.id}
                       className="p-3 rounded-xl bg-dark-800/80 border border-white/5 space-y-2"
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="relative">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center flex-wrap gap-1.5 min-w-0 flex-1">
+                          <div className="relative shrink-0">
                             <span className={`text-lg transition-transform inline-block ${speakingUsers[m.id] ? "scale-110" : ""}`}>
                               {m.avatar}
                             </span>
@@ -1154,51 +1156,51 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                               <span className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-emerald-400 animate-pulse" />
                             )}
                           </div>
-                          <span className="font-bold text-white text-xs">{m.name}</span>
+                          <span className="font-bold text-white text-xs truncate max-w-[120px]">{m.name}</span>
                           {memberIsHost && (
-                            <span className="px-1.5 py-0.5 text-[9px] font-bold text-gold-400 bg-gold-400/10 rounded-md border border-gold-400/20 flex items-center gap-0.5">
-                              <Crown className="w-2.5 h-2.5" /> 房主
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold text-gold-400 bg-gold-400/10 rounded-md border border-gold-400/20 flex items-center gap-0.5 whitespace-nowrap shrink-0">
+                              <Crown className="w-2.5 h-2.5 shrink-0" /> 房主
                             </span>
                           )}
                           {m.id === currentUser.id && (
-                            <span className="px-1.5 py-0.5 text-[9px] font-bold text-cyan-400 bg-cyan-500/10 rounded">
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold text-cyan-400 bg-cyan-500/10 rounded whitespace-nowrap shrink-0">
                               我
                             </span>
                           )}
                           {/* Voice badge */}
                           {speakingUsers[m.id] ? (
-                            <span className="px-1.5 py-0.2 text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded flex items-center gap-0.5">
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded flex items-center gap-0.5 whitespace-nowrap shrink-0">
                               🟢 说话中
                             </span>
                           ) : memberMuteStates[m.id] ? (
-                            <span className="text-[10px] text-gray-500" title="已闭麦">
+                            <span className="text-[10px] text-gray-500 shrink-0" title="已闭麦">
                               <MicOff className="w-3 h-3 text-gray-500" />
                             </span>
                           ) : (
-                            <span className="text-[10px] text-emerald-400" title="开麦中">
+                            <span className="text-[10px] text-emerald-400 shrink-0" title="开麦中">
                               <Mic className="w-3 h-3 text-emerald-400" />
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1 text-[10px] text-cyan-400 font-medium bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
-                          <MapPin className="w-3 h-3 text-cyan-400" />
-                          <span>{cleanLoc}</span>
+                        <div className="flex items-center gap-1 text-[10px] text-cyan-400 font-medium bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 shrink-0 whitespace-nowrap max-w-full">
+                          <MapPin className="w-3 h-3 text-cyan-400 shrink-0" />
+                          <span className="truncate max-w-[110px]">{cleanLoc}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1.5 border-t border-white/5">
-                        <div className="flex items-center gap-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-400 pt-1.5 border-t border-white/5">
+                        <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
                           <span className="text-gray-300 font-medium">{m.device || "💻 网页端"}</span>
                         </div>
 
-                        <div className="flex items-center gap-1 text-[10px] text-gray-500">
-                          <span>IP:</span>
-                          <span className={`font-mono ${isHost && showFullIp ? "text-amber-400 font-bold" : "text-gray-400"}`}>
+                        <div className="flex items-center gap-1 text-[10px] text-gray-500 min-w-0">
+                          <span className="shrink-0">IP:</span>
+                          <span className={`font-mono truncate ${isHost && showFullIp ? "text-amber-400 font-bold" : "text-gray-400"}`} title={displayIp || "127.0.0.*"}>
                             {displayIp || "127.0.0.*"}
                           </span>
                           {!isHost && (
-                            <span title="仅房主可看完整IP">
+                            <span className="shrink-0" title="仅房主可看完整IP">
                               <Lock className="w-2.5 h-2.5 text-gray-600" />
                             </span>
                           )}
@@ -1207,15 +1209,15 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 
                       {/* Individual Member Volume Control Slider (Only for others) */}
                       {m.id !== currentUser.id && (
-                        <div className="flex items-center justify-between gap-3 px-2 py-1.5 rounded-lg bg-dark-900/60 border border-white/5 text-[10px]">
-                          <span className="text-gray-400 flex items-center gap-1">
-                            <span>🔊 独立音量:</span>
+                        <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-dark-900/60 border border-white/5 text-[10px]">
+                          <span className="text-gray-400 flex items-center gap-1 shrink-0 whitespace-nowrap">
+                            <span>🔊 音量:</span>
                             <span className="font-mono text-cyan-400 font-bold">
                               {userVolumes[m.id] !== undefined ? userVolumes[m.id] : 100}%
                             </span>
                           </span>
 
-                          <div className="flex items-center gap-2 flex-1 max-w-[140px]">
+                          <div className="flex items-center gap-2 flex-1 min-w-0 max-w-[150px]">
                             <input
                               type="range"
                               min="0"
@@ -1223,12 +1225,12 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                               step="5"
                               value={userVolumes[m.id] !== undefined ? userVolumes[m.id] : 100}
                               onChange={(e) => handleSetMemberVolume(m.id, Number(e.target.value))}
-                              className="w-full h-1 bg-dark-700 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                              className="w-full min-w-[50px] h-1 bg-dark-700 rounded-lg appearance-none cursor-pointer accent-cyan-400"
                             />
                             <button
                               type="button"
                               onClick={() => handleSetMemberVolume(m.id, (userVolumes[m.id] === 0 ? 100 : 0))}
-                              className="text-[9px] text-gray-400 hover:text-cyan-400"
+                              className="text-[10px] text-gray-400 hover:text-cyan-400 shrink-0 whitespace-nowrap"
                             >
                               {userVolumes[m.id] === 0 ? "取消静音" : "静音"}
                             </button>
@@ -1237,28 +1239,28 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                       )}
 
                       {isHost && m.id !== currentUser.id && (
-                        <div className="flex items-center justify-end gap-2 pt-1">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <button
                             type="button"
                             onClick={() => handleMuteSingleUser(m.id)}
-                            className="px-2 py-0.8 bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-dark-950 text-[10px] font-bold rounded-lg border border-amber-500/20 transition flex items-center gap-1"
+                            className="px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-dark-950 text-[10px] font-bold rounded-lg border border-amber-500/20 transition flex items-center gap-1 whitespace-nowrap"
                             title="强制静音该成员"
                           >
-                            <MicOff className="w-2.5 h-2.5" /> 禁言
+                            <MicOff className="w-2.5 h-2.5 shrink-0" /> 禁言
                           </button>
                           <button
                             type="button"
                             onClick={() => handleManualTransfer(m.id)}
-                            className="px-2 py-0.8 bg-gold-400/10 hover:bg-gold-400 text-gold-400 hover:text-dark-950 text-[10px] font-bold rounded-lg border border-gold-400/20 transition flex items-center gap-1"
+                            className="px-2.5 py-1.5 bg-gold-400/10 hover:bg-gold-400 text-gold-400 hover:text-dark-950 text-[10px] font-bold rounded-lg border border-gold-400/20 transition flex items-center gap-1 whitespace-nowrap"
                           >
-                            <Crown className="w-2.5 h-2.5" /> 移交房主
+                            <Crown className="w-2.5 h-2.5 shrink-0" /> 移交房主
                           </button>
                           <button
                             type="button"
                             onClick={() => handleKickMember(m.id)}
-                            className="px-2 py-0.8 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white text-[10px] font-bold rounded-lg border border-rose-500/20 transition flex items-center gap-1"
+                            className="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white text-[10px] font-bold rounded-lg border border-rose-500/20 transition flex items-center gap-1 whitespace-nowrap"
                           >
-                            <UserX className="w-2.5 h-2.5" /> 移出
+                            <UserX className="w-2.5 h-2.5 shrink-0" /> 移出
                           </button>
                         </div>
                       )}

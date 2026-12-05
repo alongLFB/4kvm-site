@@ -262,12 +262,12 @@ function SearchContent() {
               {results.map((item) => (
                 <div
                   key={item.id}
-                  className="group relative flex flex-col sm:flex-row gap-4 sm:gap-6 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-[#131724]/85 to-[#0a0c12]/95 border border-white/[0.08] hover:border-cyan-500/40 transition-all duration-300 hover:shadow-[0_15px_40px_-15px_rgba(6,182,212,0.25)] select-none"
+                  className="group relative flex flex-row gap-3 sm:gap-6 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-[#131724]/85 to-[#0a0c12]/95 border border-white/[0.08] hover:border-cyan-500/40 transition-all duration-300 hover:shadow-[0_15px_40px_-15px_rgba(6,182,212,0.25)] select-none"
                 >
                   {/* 左侧封面海报 */}
                   <Link
                     href={`/play/${item.id}`}
-                    className="relative aspect-[2/3] w-28 sm:w-36 lg:w-40 shrink-0 rounded-2xl overflow-hidden bg-black/60 block self-start shadow-md group/poster"
+                    className="relative aspect-[2/3] w-24 sm:w-36 lg:w-40 shrink-0 rounded-xl sm:rounded-2xl overflow-hidden bg-black/60 block self-start shadow-md group/poster"
                   >
                     <img
                       src={item.pic}
@@ -275,19 +275,18 @@ function SearchContent() {
                       className="w-full h-full object-cover group-hover/poster:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />
-                    {/* 连载/画质角标 */}
-                    <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
-                      <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[10px] font-bold text-cyan-300 border border-cyan-500/25">
+                    {/* 连载/画质 + 评分角标 (Flex行防重叠) */}
+                    <div className="absolute top-1.5 left-1.5 right-1.5 sm:top-2 sm:left-2 sm:right-2 z-10 flex items-start justify-between gap-1 pointer-events-none">
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[9px] sm:text-[10px] font-bold text-cyan-300 border border-cyan-500/25 truncate min-w-0">
                         {item.remarks || "HD"}
                       </span>
+                      {item.rating > 0 && (
+                        <div className="px-1 sm:px-1.5 py-0.5 rounded-md bg-amber-400 text-dark-950 text-[9px] sm:text-[10px] font-black flex items-center gap-0.5 shadow-md shrink-0 whitespace-nowrap">
+                          <Star className="w-2.5 h-2.5 fill-dark-950 shrink-0" />
+                          {item.rating.toFixed(1)}
+                        </div>
+                      )}
                     </div>
-                    {/* 评分角标 */}
-                    {item.rating > 0 && (
-                      <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-amber-400 text-dark-950 text-[10px] font-black flex items-center gap-0.5 shadow-md z-10">
-                        <Star className="w-2.5 h-2.5 fill-dark-950" />
-                        {item.rating.toFixed(1)}
-                      </div>
-                    )}
                     {/* Hover 快捷播放悬浮 */}
                     <div className="absolute inset-0 bg-dark-950/40 opacity-0 group-hover/poster:opacity-100 transition-opacity flex items-center justify-center">
                       <div className="w-11 h-11 rounded-2xl bg-cyan-500 text-dark-950 flex items-center justify-center shadow-lg transform scale-75 group-hover/poster:scale-100 transition-transform">
@@ -358,30 +357,30 @@ function SearchContent() {
                     </div>
 
                     {/* 快捷操作区 */}
-                    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/[0.06]">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-2 border-t border-white/[0.06]">
                       <Link
                         href={`/play/${item.id}`}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-500 hover:from-cyan-300 hover:to-blue-400 active:scale-95 text-dark-950 font-black text-xs flex items-center gap-1.5 shadow-[0_4px_15px_rgba(6,182,212,0.3)] transition cursor-pointer"
+                        className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-cyan-400 via-cyan-500 to-blue-500 hover:from-cyan-300 hover:to-blue-400 active:scale-95 text-dark-950 font-black text-xs flex items-center gap-1.5 shadow-[0_4px_15px_rgba(6,182,212,0.3)] transition cursor-pointer whitespace-nowrap"
                       >
-                        <Play className="w-3.5 h-3.5 fill-dark-950" />
+                        <Play className="w-3.5 h-3.5 fill-dark-950 shrink-0" />
                         <span>立即起播</span>
                       </Link>
 
                       <button
                         type="button"
                         onClick={() => setSelectedDetailItem(item)}
-                        className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white font-semibold text-xs flex items-center gap-1.5 border border-white/10 active:scale-95 transition cursor-pointer"
+                        className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white font-semibold text-xs flex items-center gap-1.5 border border-white/10 active:scale-95 transition cursor-pointer whitespace-nowrap"
                       >
-                        <Info className="w-3.5 h-3.5 text-cyan-400" />
+                        <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         <span>影视档案</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setRoomVod(item)}
-                        className="px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-dark-950 font-semibold text-xs flex items-center gap-1.5 border border-cyan-500/25 active:scale-95 transition cursor-pointer"
+                        className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-dark-950 font-semibold text-xs flex items-center gap-1.5 border border-cyan-500/25 active:scale-95 transition cursor-pointer whitespace-nowrap"
                       >
-                        <Users className="w-3.5 h-3.5" />
+                        <Users className="w-3.5 h-3.5 shrink-0" />
                         <span>发起一起看</span>
                       </button>
                     </div>
@@ -461,12 +460,12 @@ function SearchContent() {
           )}
         </>
       ) : (
-        <div className="py-24 text-center space-y-4">
-          <p className="text-gray-400 text-base">
+        <div className="py-20 sm:py-24 px-2 text-center space-y-4">
+          <p className="text-gray-400 text-base break-words">
             {selectedType !== "全部" ? (
-              <>在【<span className="text-cyan-400 font-bold">{selectedType}</span>】分类中未找到与 “{q}” 相关的影视</>
+              <>在【<span className="text-cyan-400 font-bold">{selectedType}</span>】分类中未找到与 “<span className="break-all">{q}</span>” 相关的影视</>
             ) : (
-              <>未找到与 “{q}” 相关的影视</>
+              <>未找到与 “<span className="break-all">{q}</span>” 相关的影视</>
             )}
           </p>
           {selectedType !== "全部" && (

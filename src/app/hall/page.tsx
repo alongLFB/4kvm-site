@@ -84,13 +84,13 @@ export default function HallPage() {
   return (
     <div className="space-y-8">
       {/* Hero Banner */}
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-dark-900 via-dark-850 to-dark-900 border border-white/10 p-6 sm:p-10 shadow-2xl">
+      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-dark-900 via-dark-850 to-dark-900 border border-white/10 p-5 sm:p-10 shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
-            4KVM 公开放映广场 · 免登录实时一起看
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-xl sm:rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[11px] sm:text-xs font-bold max-w-full">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="leading-snug">4KVM 公开放映广场 · 免登录实时一起看</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-wide">
@@ -148,37 +148,37 @@ export default function HallPage() {
               key={room.id}
               className="group relative bg-dark-900 border border-white/10 rounded-2xl overflow-hidden hover:border-cyan-500/40 transition-all duration-300 shadow-xl flex flex-col justify-between"
             >
-              <div className="p-5 space-y-4">
+              <div className="p-4 sm:p-5 space-y-4">
                 {/* Header info */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{room.hostAvatar || "🐱"}</span>
-                    <div>
-                      <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <span>{room.hostName}</span>
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className="text-xl shrink-0">{room.hostAvatar || "🐱"}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-white flex items-center gap-1.5 min-w-0">
+                        <span className="truncate">{room.hostName}</span>
                         {room.hostDevice && (
-                          <span className="text-[9px] text-gray-400 bg-dark-800 px-1.5 py-0.2 rounded font-normal">
+                          <span className="text-[9px] text-gray-400 bg-dark-800 px-1.5 py-0.5 rounded font-normal shrink-0 whitespace-nowrap">
                             {room.hostDevice}
                           </span>
                         )}
                       </p>
-                      <p className="text-[10px] text-gray-500">房号: {room.id}</p>
+                      <p className="text-[10px] text-gray-500 truncate">房号: {room.id}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {room.hasPassword ? (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-bold border border-amber-500/30 flex items-center gap-1">
-                        <Lock className="w-2.5 h-2.5" /> 私密房
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <Lock className="w-2.5 h-2.5 shrink-0" /> 私密房
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 text-[10px] font-bold border border-cyan-500/30 flex items-center gap-1">
-                        <Globe className="w-2.5 h-2.5" /> 公开
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 text-[10px] font-bold border border-cyan-500/30 flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <Globe className="w-2.5 h-2.5 shrink-0" /> 公开
                       </span>
                     )}
 
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 text-gray-300 text-[10px] font-bold border border-white/10">
-                      <Users className="w-2.5 h-2.5 text-cyan-400" />
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 text-gray-300 text-[10px] font-bold border border-white/10 whitespace-nowrap shrink-0">
+                      <Users className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
                       {room.memberCount || 1}
                     </span>
                   </div>

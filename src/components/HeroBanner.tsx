@@ -93,18 +93,20 @@ export function HeroBanner({ featured }: HeroBannerProps) {
         ))}
 
         {/* Top Subtle Brand Watermark */}
-        <div className="absolute top-4 left-4 sm:top-8 sm:left-8 z-10 flex items-center gap-2">
-          <span className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-black/50 backdrop-blur-xl border border-white/10 text-[10px] sm:text-[11px] font-bold text-cyan-400 tracking-wider uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span>4KVM 焦点精选 · 首映</span>
+        <div className="absolute top-3.5 left-3.5 sm:top-8 sm:left-8 z-10 flex items-center gap-2 max-w-[calc(100%-10.5rem)] sm:max-w-none">
+          <span className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-black/50 backdrop-blur-xl border border-white/10 text-[10px] sm:text-[11px] font-bold text-cyan-400 tracking-wider uppercase truncate">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+            <span className="truncate">
+              4KVM 精选<span className="hidden sm:inline"> · 首映</span>
+            </span>
           </span>
         </div>
 
         {/* Floating Carousel Navigation (Desktop: bottom-right; Mobile: top-right to prevent collision with buttons) */}
-        <div className="absolute top-4 right-4 sm:top-auto sm:bottom-10 sm:right-10 z-20 flex items-center gap-1.5 sm:gap-3 bg-black/50 backdrop-blur-2xl p-1.5 sm:p-2.5 rounded-2xl border border-white/10 shadow-2xl">
+        <div className="absolute top-3 right-3 sm:top-auto sm:bottom-10 sm:right-10 z-20 flex items-center gap-1 sm:gap-3 bg-black/50 backdrop-blur-2xl p-1 sm:p-2.5 rounded-2xl border border-white/10 shadow-2xl">
           <button
             onClick={handlePrev}
-            className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 text-gray-300 hover:text-white flex items-center justify-center transition border border-white/5 cursor-pointer"
+            className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 text-gray-300 hover:text-white flex items-center justify-center transition border border-white/5 cursor-pointer shrink-0"
             aria-label="上一部热映"
             title="上一部"
           >
@@ -119,7 +121,7 @@ export function HeroBanner({ featured }: HeroBannerProps) {
                 onClick={() => setCurrentIndex(idx)}
                 className={`h-1.5 sm:h-2 rounded-full transition-all duration-500 cursor-pointer ${
                   idx === currentIndex
-                    ? "w-5 sm:w-9 bg-gradient-to-r from-cyan-400 to-blue-400 shadow-sm shadow-cyan-400/50"
+                    ? "w-4 sm:w-9 bg-gradient-to-r from-cyan-400 to-blue-400 shadow-sm shadow-cyan-400/50"
                     : "w-1.5 sm:w-2 bg-white/20 hover:bg-white/40"
                 }`}
                 aria-label={`切换到第 ${idx + 1} 个精选视频`}
@@ -129,7 +131,7 @@ export function HeroBanner({ featured }: HeroBannerProps) {
 
           <button
             onClick={handleNext}
-            className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 text-gray-300 hover:text-white flex items-center justify-center transition border border-white/5 cursor-pointer"
+            className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white/5 hover:bg-white/15 active:scale-90 text-gray-300 hover:text-white flex items-center justify-center transition border border-white/5 cursor-pointer shrink-0"
             aria-label="下一部热映"
             title="下一部"
           >

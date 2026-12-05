@@ -23,20 +23,20 @@ export function MovieCard({ item, onCreateRoom }: MovieCardProps) {
         {/* Ambient Top Shadow Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0c12] via-transparent to-black/40 opacity-80 group-hover:opacity-60 transition-opacity" />
 
-        {/* Top Floating Glass Badges */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
-          <span className="px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-md text-[10px] font-bold text-cyan-300 border border-cyan-500/25 shadow-sm">
+        {/* Top Floating Glass Badges (Flex row guarantees zero overlap on narrow mobile cards) */}
+        <div className="absolute top-2 left-2 right-2 sm:top-2.5 sm:left-2.5 sm:right-2.5 flex items-start justify-between gap-1.5 z-10 pointer-events-none">
+          <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-md text-[10px] font-bold text-cyan-300 border border-cyan-500/25 shadow-sm truncate min-w-0">
             {item.remarks || "HD"}
           </span>
-        </div>
 
-        {/* Rating Badge */}
-        {item.rating > 0 && (
-          <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-400 text-dark-950 text-[11px] font-black flex items-center gap-0.5 shadow-md z-10">
-            <Star className="w-3 h-3 fill-dark-950 text-dark-950" />
-            {item.rating.toFixed(1)}
-          </div>
-        )}
+          {/* Rating Badge */}
+          {item.rating > 0 && (
+            <div className="px-1.5 sm:px-2 py-0.5 rounded-md bg-amber-400 text-dark-950 text-[10px] sm:text-[11px] font-black flex items-center gap-0.5 shadow-md shrink-0 whitespace-nowrap">
+              <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-dark-950 text-dark-950 shrink-0" />
+              {item.rating.toFixed(1)}
+            </div>
+          )}
+        </div>
 
         {/* Hover Center Play Button with Radial Glow */}
         <div className="absolute inset-0 bg-gradient-to-t from-dark-950/90 via-cyan-950/30 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center">
@@ -47,7 +47,7 @@ export function MovieCard({ item, onCreateRoom }: MovieCardProps) {
       </Link>
 
       {/* Info Container */}
-      <div className="p-3.5 flex flex-col justify-between flex-1 space-y-2.5 bg-gradient-to-b from-transparent to-[#07080c]">
+      <div className="p-2.5 sm:p-3.5 flex flex-col justify-between flex-1 space-y-2 sm:space-y-2.5 bg-gradient-to-b from-transparent to-[#07080c]">
         <Link href={`/play/${item.id}`} className="block group/link">
           <h3 className="text-xs sm:text-sm font-bold text-white group-hover/link:text-cyan-400 transition-colors line-clamp-1 tracking-tight">
             {item.name}

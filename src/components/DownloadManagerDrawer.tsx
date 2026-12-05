@@ -418,12 +418,12 @@ export function DownloadManagerDrawer() {
         </div>
 
         {/* 快捷分类过滤器与视图模式切换栏 */}
-        <div className="flex items-center justify-between px-5 py-3 bg-[#06080e]/40 border-b border-white/[0.05] text-xs relative z-10">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-[#06080e]/40 border-b border-white/[0.05] text-xs relative z-10">
           {/* 分类筛选胶囊按钮 */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
             <button
               onClick={() => setCategoryFilter("all")}
-              className={`px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1 sm:gap-1.5 active:scale-95 whitespace-nowrap shrink-0 ${
                 categoryFilter === "all"
                   ? "bg-gradient-to-r from-cyan-500 to-cyan-400 text-dark-950 font-bold shadow-[0_2px_10px_rgba(34,211,238,0.3)]"
                   : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 border border-white/[0.05]"
@@ -435,33 +435,33 @@ export function DownloadManagerDrawer() {
 
             <button
               onClick={() => setCategoryFilter("movie")}
-              className={`px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1 sm:gap-1.5 active:scale-95 whitespace-nowrap shrink-0 ${
                 categoryFilter === "movie"
                   ? "bg-gradient-to-r from-cyan-500 to-cyan-400 text-dark-950 font-bold shadow-[0_2px_10px_rgba(34,211,238,0.3)]"
                   : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 border border-white/[0.05]"
               }`}
             >
-              <Clapperboard className="w-3 h-3" />
+              <Clapperboard className="w-3 h-3 shrink-0" />
               <span>电影</span>
               <span className="text-[10px] opacity-80 font-mono">({counts.movie})</span>
             </button>
 
             <button
               onClick={() => setCategoryFilter("series")}
-              className={`px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 active:scale-95 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-medium transition-all duration-200 cursor-pointer flex items-center gap-1 sm:gap-1.5 active:scale-95 whitespace-nowrap shrink-0 ${
                 categoryFilter === "series"
                   ? "bg-gradient-to-r from-cyan-500 to-cyan-400 text-dark-950 font-bold shadow-[0_2px_10px_rgba(34,211,238,0.3)]"
                   : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-gray-200 border border-white/[0.05]"
               }`}
             >
-              <Tv className="w-3 h-3" />
-              <span>剧集 / 动漫</span>
+              <Tv className="w-3 h-3 shrink-0" />
+              <span>剧集/动漫</span>
               <span className="text-[10px] opacity-80 font-mono">({counts.series})</span>
             </button>
           </div>
 
           {/* 视图切换：按剧集聚合卡片 vs 平铺明细 */}
-          <div className="flex items-center gap-1 bg-[#06080e]/80 p-1 rounded-xl border border-white/[0.06]">
+          <div className="flex items-center gap-1 bg-[#06080e]/80 p-1 rounded-xl border border-white/[0.06] shrink-0 ml-auto">
             <button
               onClick={() => setViewMode("grouped")}
               className={`px-2.5 py-1 rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5 text-xs font-semibold ${
@@ -621,12 +621,12 @@ export function DownloadManagerDrawer() {
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center justify-between pb-1 px-1 text-xs text-gray-400">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pb-1 px-1 text-xs text-gray-400">
                     <span className="font-medium text-gray-300">
                       共 {filteredTasks.length} 个离线视频
                       {viewMode === "grouped" && ` (归纳为 ${groupedList.length} 部作品)`}
                     </span>
-                    <span className="text-[11px] font-mono text-cyan-400">
+                    <span className="text-[11px] font-mono text-cyan-400 whitespace-nowrap">
                       占用本地空间：{formatBytes(groupedList.reduce((acc, g) => acc + g.totalSize, 0))}
                     </span>
                   </div>
@@ -831,7 +831,7 @@ function DownloadSettingsModal({
       onClick={onClose}
     >
       <div
-        className="bg-[#0c101c]/95 border border-white/10 rounded-3xl p-6 max-w-md w-full shadow-[0_0_60px_rgba(0,0,0,0.9)] space-y-6 animate-in zoom-in-95 duration-200 ease-spring"
+        className="bg-[#0c101c]/95 border border-white/10 rounded-3xl p-4 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-[0_0_60px_rgba(0,0,0,0.9)] space-y-5 sm:space-y-6 animate-in zoom-in-95 duration-200 ease-spring"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -926,7 +926,7 @@ function DownloadSettingsModal({
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { val: 4, label: "4 线程", tip: "普通" },
               { val: 8, label: "8 线程", tip: "极速推荐" },
@@ -939,7 +939,7 @@ function DownloadSettingsModal({
                   key={item.val}
                   type="button"
                   onClick={() => onUpdateSettings({ concurrency: item.val })}
-                  className={`py-2 px-1 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer border active:scale-95 ${
+                  className={`py-2 px-1 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer border active:scale-95 whitespace-nowrap ${
                     isSelected
                       ? "bg-gradient-to-r from-amber-400 to-amber-300 text-dark-950 font-bold border-amber-300 shadow-[0_2px_12px_rgba(251,191,36,0.35)]"
                       : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border-white/[0.06]"
@@ -965,7 +965,7 @@ function DownloadSettingsModal({
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { val: 1, label: "1 集独占" },
               { val: 2, label: "2 集并发" },
@@ -978,7 +978,7 @@ function DownloadSettingsModal({
                   key={item.val}
                   type="button"
                   onClick={() => onUpdateSettings({ maxConcurrentTasks: item.val })}
-                  className={`py-2 px-1 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer text-center border active:scale-95 ${
+                  className={`py-2 px-1 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer text-center border active:scale-95 whitespace-nowrap ${
                     isSelected
                       ? "bg-gradient-to-r from-cyan-400 to-teal-400 text-dark-950 font-bold border-cyan-300 shadow-[0_2px_12px_rgba(34,211,238,0.35)]"
                       : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border-white/[0.06]"
@@ -1037,10 +1037,10 @@ function DownloadingVodGroupCard({
     <div className="rounded-2xl bg-[#0c101c]/80 backdrop-blur-xl border border-white/[0.08] overflow-hidden shadow-lg transition-all duration-300 ease-spring hover:border-cyan-500/40 hover:shadow-[0_4px_30px_rgba(34,211,238,0.12)]">
       {/* Group Header */}
       <div
-        className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02] select-none transition-colors duration-200"
+        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02] select-none transition-colors duration-200"
         onClick={onToggleExpand}
       >
-        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           {/* 影视封面或分类图标 */}
           <div className="w-12 h-16 rounded-xl bg-dark-950 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center relative shadow-md">
             {group.cover ? (
@@ -1057,9 +1057,9 @@ function DownloadingVodGroupCard({
 
           {/* 剧集信息与聚合进度 */}
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex items-center gap-2">
-              <h4 className="font-display text-sm sm:text-base font-bold text-white truncate">{group.vodName}</h4>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold shrink-0 font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <h4 className="font-display text-sm sm:text-base font-bold text-white truncate min-w-0">{group.vodName}</h4>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/25 font-bold shrink-0 whitespace-nowrap font-mono">
                 共 {group.tasks.length} 集
               </span>
             </div>
@@ -1097,7 +1097,7 @@ function DownloadingVodGroupCard({
         </div>
 
         {/* 剧集快速控制按钮 */}
-        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]" onClick={(e) => e.stopPropagation()}>
           {isWorking || group.queuedCount > 0 ? (
             <button
               onClick={onPauseGroup}
@@ -1190,10 +1190,10 @@ function CompletedVodGroupCard({
     <div className="rounded-2xl bg-[#0c101c]/80 backdrop-blur-xl border border-white/[0.08] overflow-hidden shadow-lg transition-all duration-300 ease-spring hover:border-emerald-500/40 hover:shadow-[0_4px_30px_rgba(16,185,129,0.12)]">
       {/* Group Header */}
       <div
-        className="p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02] select-none transition-colors duration-200"
+        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02] select-none transition-colors duration-200"
         onClick={onToggleExpand}
       >
-        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-12 h-16 rounded-xl bg-dark-950 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center relative shadow-md">
             {group.cover ? (
               <img src={group.cover} alt={group.vodName} className="w-full h-full object-cover" />
@@ -1208,25 +1208,25 @@ function CompletedVodGroupCard({
           </div>
 
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex items-center gap-2">
-              <h4 className="font-display text-sm sm:text-base font-bold text-white truncate">{group.vodName}</h4>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold shrink-0 font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <h4 className="font-display text-sm sm:text-base font-bold text-white truncate min-w-0">{group.vodName}</h4>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-bold shrink-0 whitespace-nowrap font-mono">
                 离线 {group.tasks.length} 集
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-gray-400 font-mono">
-              <span className="text-emerald-400 font-medium flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 免流秒播
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-gray-400 font-mono">
+              <span className="text-emerald-400 font-medium flex items-center gap-1 whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> 免流秒播
               </span>
               <span>·</span>
-              <span>占用空间：{formatBytes(group.totalSize)}</span>
+              <span className="whitespace-nowrap">占用空间：{formatBytes(group.totalSize)}</span>
             </div>
           </div>
         </div>
 
         {/* 快速播放首集与折叠按钮 */}
-        <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={() => onPlayTask(group.tasks[0].id)}
             className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-dark-950 font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-[0_2px_15px_rgba(34,211,238,0.35)] active:scale-95"
@@ -1440,19 +1440,19 @@ function CompletedTaskItem({
 }) {
   return (
     <div
-      className={`rounded-2xl border flex items-center justify-between gap-3 transition-all duration-200 ${
+      className={`rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 transition-all duration-200 ${
         compact
           ? "p-3 bg-[#080b16]/70 border-white/[0.06] hover:border-emerald-500/30"
-          : "p-4 bg-[#0c101c]/80 backdrop-blur-xl border-white/[0.08] hover:border-emerald-500/40 shadow-lg"
+          : "p-3.5 sm:p-4 bg-[#0c101c]/80 backdrop-blur-xl border-white/[0.08] hover:border-emerald-500/40 shadow-lg"
       }`}
     >
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           {!compact && (
-            <h4 className="font-display text-xs sm:text-sm font-bold text-white truncate">{task.vodName}</h4>
+            <h4 className="font-display text-xs sm:text-sm font-bold text-white truncate min-w-0">{task.vodName}</h4>
           )}
           <span
-            className={`font-mono font-bold text-emerald-300 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 shrink-0 ${
+            className={`font-mono font-bold text-emerald-300 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 shrink-0 whitespace-nowrap ${
               compact ? "text-xs text-white" : "text-[11px]"
             }`}
           >
@@ -1464,8 +1464,8 @@ function CompletedTaskItem({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-gray-400 font-mono">
-          <span className="text-emerald-400 font-semibold flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> 已就绪
+          <span className="text-emerald-400 font-semibold flex items-center gap-1 whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> 已就绪
           </span>
           <span>·</span>
           <span>{formatBytes(task.completedSize || task.downloadedBytes)}</span>
@@ -1479,7 +1479,7 @@ function CompletedTaskItem({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]">
         <button
           onClick={onPlay}
           className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-dark-950 font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-[0_2px_12px_rgba(34,211,238,0.3)] active:scale-95"

@@ -106,15 +106,15 @@ export function CreateRoomModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-lg bg-dark-900 border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto scrollbar-thin">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
+      <div className="relative w-full max-w-lg bg-dark-900 border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[90dvh] overflow-y-auto scrollbar-thin">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2 text-base font-bold text-white">
-            <Users className="w-5 h-5 text-cyan-400" />
-            发起多人同步观影 · 《{vodItem.name}》
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-white min-w-0 flex-1">
+            <Users className="w-5 h-5 text-cyan-400 shrink-0" />
+            <span className="truncate">发起多人同步观影 · 《{vodItem.name}》</span>
           </div>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-white rounded-lg">
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-lg shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -147,20 +147,20 @@ export function CreateRoomModal({
 
           <div className="flex items-center gap-2 pt-1 border-t border-white/5">
             {editingName ? (
-              <div className="flex-1 flex items-center gap-2">
+              <div className="flex-1 min-w-0 flex items-center gap-2">
                 <input
                   type="text"
                   value={tempName}
                   onChange={(e) => setTempName(e.target.value)}
-                  className="flex-1 bg-dark-800 text-base sm:text-xs text-white px-3 py-1.5 rounded-xl border border-cyan-500 focus:outline-none"
+                  className="flex-1 min-w-0 bg-dark-800 text-base sm:text-xs text-white px-3 py-1.5 rounded-xl border border-cyan-500 focus:outline-none"
                   placeholder="输入您的新昵称..."
                 />
                 <button
                   type="button"
                   onClick={handleSaveName}
-                  className="px-3 py-1.5 rounded-xl bg-cyan-500 text-dark-950 font-bold text-xs hover:bg-cyan-400 transition flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-xl bg-cyan-500 text-dark-950 font-bold text-xs hover:bg-cyan-400 transition flex items-center gap-1 shrink-0 whitespace-nowrap"
                 >
-                  <Check className="w-3.5 h-3.5" /> 保存
+                  <Check className="w-3.5 h-3.5 shrink-0" /> 保存
                 </button>
               </div>
             ) : (
@@ -238,7 +238,7 @@ export function CreateRoomModal({
           {/* Public vs Private */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2">可见范围与保护</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsPublic(true)}
@@ -248,8 +248,8 @@ export function CreateRoomModal({
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Globe className={`w-4 h-4 mt-0.5 ${isPublic ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Globe className={`w-4 h-4 mt-0.5 shrink-0 ${isPublic ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">🌐 公开放映广场</p>
                   <p className="text-[11px] text-gray-400">公开在广场大厅，免密直入</p>
                 </div>
@@ -264,8 +264,8 @@ export function CreateRoomModal({
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Lock className={`w-4 h-4 mt-0.5 ${!isPublic ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Lock className={`w-4 h-4 mt-0.5 shrink-0 ${!isPublic ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">🔒 私密好友房</p>
                   <p className="text-[11px] text-gray-400">需凭口令密码方可加入</p>
                 </div>
@@ -277,7 +277,7 @@ export function CreateRoomModal({
           {!isPublic && (
             <div className="p-3.5 rounded-xl bg-dark-850 border border-amber-500/30 space-y-2 animate-in fade-in">
               <label className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-                <KeyRound className="w-3.5 h-3.5" /> 设置入房口令 / 密码
+                <KeyRound className="w-3.5 h-3.5 shrink-0" /> 设置入房口令 / 密码
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -285,12 +285,12 @@ export function CreateRoomModal({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="例如: 8888 或 专属口令"
-                  className="flex-1 bg-dark-800 border border-white/10 rounded-xl px-4 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+                  className="flex-1 min-w-0 bg-dark-800 border border-white/10 rounded-xl px-3.5 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setPassword(String(Math.floor(1000 + Math.random() * 9000)))}
-                  className="px-3 py-2 bg-dark-700 hover:bg-dark-600 text-xs font-bold text-gray-300 hover:text-white rounded-xl transition"
+                  className="px-3 py-2 bg-dark-700 hover:bg-dark-600 text-xs font-bold text-gray-300 hover:text-white rounded-xl transition shrink-0 whitespace-nowrap"
                 >
                   随机口令
                 </button>
@@ -301,7 +301,7 @@ export function CreateRoomModal({
           {/* Unified Video Control Permission */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2">视频操作权限 (进度控制 / 换集 / 换源 / 换片)</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -314,8 +314,8 @@ export function CreateRoomModal({
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Zap className={`w-4 h-4 mt-0.5 ${controlMode === "free" ? "text-cyan-400" : "text-gray-500"}`} />
-                <div>
+                <Zap className={`w-4 h-4 mt-0.5 shrink-0 ${controlMode === "free" ? "text-cyan-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">⚡ 全员自由控播</p>
                   <p className="text-[11px] text-gray-400">所有成员均可自由快进/暂停/换集换源</p>
                 </div>
@@ -333,8 +333,8 @@ export function CreateRoomModal({
                     : "bg-dark-800 border-white/5 text-gray-400 hover:bg-dark-700"
                 }`}
               >
-                <Crown className={`w-4 h-4 mt-0.5 ${controlMode === "host" ? "text-gold-400" : "text-gray-500"}`} />
-                <div>
+                <Crown className={`w-4 h-4 mt-0.5 shrink-0 ${controlMode === "host" ? "text-gold-400" : "text-gray-500"}`} />
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-white">👑 仅房主控播</p>
                   <p className="text-[11px] text-gray-400">仅房主能控制进度/换集换源，观众同步跟随</p>
                 </div>

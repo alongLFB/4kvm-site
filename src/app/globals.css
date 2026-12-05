@@ -13,6 +13,7 @@ body {
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -417,4 +418,18 @@ body.landscape-locked .ambient-backlight {
   background-color: #000 !important;
   -webkit-transform: translateZ(0) !important;
   transform: translateZ(0) !important;
+}
+
+/* Mobile Portrait Player Controls: prevent time/resolution/icon crowding on narrow phones */
+@media (max-width: 440px) {
+  .art-video-player .art-control-screenshot {
+    display: none !important;
+  }
+  .mobile-landscape-active .art-video-player .art-control-screenshot {
+    display: inline-flex !important;
+  }
+  .art-video-player .art-control-time {
+    font-size: 11px !important;
+    padding: 0 4px !important;
+  }
 }

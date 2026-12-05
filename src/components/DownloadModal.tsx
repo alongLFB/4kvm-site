@@ -348,7 +348,7 @@ export function DownloadModal({
       }}
     >
       <div
-        className="bg-[#0a0d18]/95 backdrop-blur-3xl border border-white/10 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.9)] relative overflow-hidden overscroll-contain animate-in zoom-in-95 duration-200 ease-spring"
+        className="bg-[#0a0d18]/95 backdrop-blur-3xl border border-white/10 rounded-3xl w-full max-w-2xl max-h-[90dvh] flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.9)] relative overflow-hidden overscroll-contain animate-in zoom-in-95 duration-200 ease-spring"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Ambient background glow inside modal */}
@@ -356,9 +356,9 @@ export function DownloadModal({
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/[0.05] rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
         {/* 顶部标题区 */}
-        <div className="p-4 sm:p-5 pt-[max(1.25rem,env(safe-area-inset-top))] border-b border-white/[0.08] flex items-center justify-between bg-[#06080e]/90 backdrop-blur-2xl gap-3 relative z-10">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* 移动端专享返回按钮 */}
+        <div className="p-3.5 sm:p-5 pt-[max(1rem,env(safe-area-inset-top))] border-b border-white/[0.08] flex items-center justify-between bg-[#06080e]/90 backdrop-blur-2xl gap-2 sm:gap-3 relative z-10 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            {/* 移动端返回图标按钮 / 桌面端图标 */}
             <button
               onClick={() => {
                 if (isDownloading) {
@@ -367,7 +367,7 @@ export function DownloadModal({
                 }
                 onClose();
               }}
-              className="p-2 -ml-1 text-gray-300 hover:text-white rounded-xl bg-white/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/[0.06] flex items-center gap-1 transition-all duration-200 cursor-pointer shrink-0"
+              className="hidden sm:flex p-2 -ml-1 text-gray-300 hover:text-white rounded-xl bg-white/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/[0.06] items-center gap-1 transition-all duration-200 cursor-pointer shrink-0"
               title="返回观影"
               aria-label="返回或关闭下载窗口"
             >
@@ -375,17 +375,17 @@ export function DownloadModal({
               <span className="text-xs font-semibold text-gray-200 font-sans">返回</span>
             </button>
 
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/10 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.2)] shrink-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/10 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.2)] shrink-0">
               <Download className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div className="min-w-0">
-              <h3 className="font-display text-sm sm:text-lg font-bold text-white flex items-center gap-2 truncate tracking-wide">
-                离线视频下载中心
-                <span className="text-xs font-mono font-bold text-cyan-300 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 shrink-0 shadow-sm">
+            <div className="min-w-0 flex-1">
+              <h3 className="font-display text-sm sm:text-lg font-bold text-white flex items-center gap-1.5 sm:gap-2 min-w-0 tracking-wide">
+                <span className="truncate">离线视频下载中心</span>
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-300 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 shrink-0 whitespace-nowrap shadow-sm">
                   {currentEpisode.name}
                 </span>
               </h3>
-              <p className="text-xs text-gray-400 truncate max-w-[200px] sm:max-w-md mt-0.5 font-normal">
+              <p className="text-xs text-gray-400 truncate mt-0.5 font-normal">
                 {vodName} · 线路：{currentSource.sourceName}
               </p>
             </div>
@@ -511,25 +511,26 @@ export function DownloadModal({
                   <button
                     type="button"
                     onClick={() => setDownloadMode("single")}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-display font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${
+                    className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-display font-bold transition-all duration-200 flex items-center justify-center gap-1 cursor-pointer active:scale-98 whitespace-nowrap ${
                       downloadMode === "single"
                         ? "bg-gradient-to-r from-cyan-400 to-teal-400 text-dark-950 shadow-[0_2px_12px_rgba(34,211,238,0.35)]"
                         : "text-gray-400 hover:text-white"
                     }`}
                   >
-                    <span>单集下载 ({currentEpisode.name})</span>
+                    <span className="truncate">单集 ({currentEpisode.name})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setDownloadMode("batch")}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-display font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${
+                    className={`flex-1 min-w-0 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-display font-bold transition-all duration-200 flex items-center justify-center gap-1 cursor-pointer active:scale-98 whitespace-nowrap ${
                       downloadMode === "batch"
                         ? "bg-gradient-to-r from-cyan-400 to-teal-400 text-dark-950 shadow-[0_2px_12px_rgba(34,211,238,0.35)]"
                         : "text-gray-400 hover:text-white"
                     }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>批量多选 / 全选整季 ({selectedEpIndices.size}/{currentSource.episodes.length} 集)</span>
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="sm:hidden truncate">批量 ({selectedEpIndices.size}/{currentSource.episodes.length})</span>
+                    <span className="hidden sm:inline">批量多选 / 全选整季 ({selectedEpIndices.size}/{currentSource.episodes.length} 集)</span>
                   </button>
                 </div>
               )}
@@ -708,10 +709,10 @@ export function DownloadModal({
                   <button
                     type="button"
                     onClick={handleStartBatchQueue}
-                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-dark-950 font-display font-bold text-sm shadow-[0_4px_30px_rgba(34,211,238,0.35)] transition-all duration-200 active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-dark-950 font-display font-bold text-xs sm:text-sm shadow-[0_4px_30px_rgba(34,211,238,0.35)] transition-all duration-200 active:scale-98 cursor-pointer flex items-center justify-center gap-2 text-center"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    <span>
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span className="leading-snug">
                       一键批量加入下载中心 (已选 {selectedEpIndices.size} 集 · {concurrency} 线程 · 同时跑 {maxTasks} 集)
                     </span>
                   </button>
@@ -763,7 +764,7 @@ export function DownloadModal({
                     </span>
                     <span className="text-xs text-amber-300 font-mono font-bold">{concurrency} 线程</span>
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     {[
                       { val: 4, label: "4 线程", tip: "普通" },
                       { val: 8, label: "8 线程", tip: "推荐" },
@@ -778,7 +779,7 @@ export function DownloadModal({
                           setConcurrency(item.val);
                           updateSettings({ concurrency: item.val });
                         }}
-                        className={`px-1.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex flex-col items-center gap-0.5 cursor-pointer active:scale-95 ${
+                        className={`px-1.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex flex-col items-center gap-0.5 cursor-pointer active:scale-95 whitespace-nowrap ${
                           concurrency === item.val
                             ? "bg-gradient-to-r from-amber-400 to-amber-300 text-dark-950 font-bold border border-amber-300 shadow-[0_2px_10px_rgba(251,191,36,0.35)]"
                             : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border border-white/[0.05]"
@@ -1002,7 +1003,7 @@ export function DownloadModal({
                     type="text"
                     readOnly
                     value={currentM3U8Url}
-                    className="w-full bg-dark-800 text-xs font-mono text-gray-200 px-3.5 py-2.5 rounded-xl border border-white/10 focus:outline-none select-all"
+                    className="flex-1 min-w-0 bg-dark-800 text-xs font-mono text-gray-200 px-3.5 py-2.5 rounded-xl border border-white/10 focus:outline-none select-all"
                   />
                   <button
                     type="button"
@@ -1132,8 +1133,8 @@ export function DownloadModal({
           {/* TAB 4: 整季批量复制 */}
           {activeTab === "batch" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between bg-dark-850 p-3 rounded-xl border border-white/5">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-dark-850 p-3 rounded-xl border border-white/5">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-bold text-white">
                     全季共 {currentSource.episodes.length} 集
                   </span>
@@ -1144,7 +1145,7 @@ export function DownloadModal({
                 <button
                   type="button"
                   onClick={handleCopyBatch}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 cursor-pointer ${
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap cursor-pointer ${
                     copiedBatch
                       ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
                       : "bg-cyan-500 hover:bg-cyan-400 text-dark-950 shadow-md shadow-cyan-500/20"
@@ -1152,12 +1153,12 @@ export function DownloadModal({
                 >
                   {copiedBatch ? (
                     <>
-                      <Check className="w-4 h-4" />
+                      <Check className="w-4 h-4 shrink-0" />
                       已全部复制
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4" />
+                      <Copy className="w-4 h-4 shrink-0" />
                       一键复制全部集数
                     </>
                   )}
@@ -1168,19 +1169,19 @@ export function DownloadModal({
                 {currentSource.episodes.map((ep: Episode, idx: number) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between p-2 rounded-lg bg-dark-800/60 hover:bg-dark-800 border border-white/5 text-xs transition"
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-dark-800/60 hover:bg-dark-800 border border-white/5 text-xs transition min-w-0"
                   >
-                    <span className="text-gray-300 font-medium truncate max-w-[200px]">
+                    <span className="text-gray-300 font-medium truncate shrink-0 max-w-[90px] sm:max-w-[160px]">
                       {ep.name}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono text-gray-400 truncate max-w-[200px]">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
+                      <span className="text-[11px] font-mono text-gray-400 truncate min-w-0">
                         {ep.url}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopySingle(idx, ep.url)}
-                        className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 text-[11px] flex items-center gap-1 transition cursor-pointer"
+                        className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-cyan-300 text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         {copiedSingleEp === idx ? (
                           <>

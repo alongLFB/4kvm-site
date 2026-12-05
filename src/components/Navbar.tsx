@@ -379,58 +379,58 @@ function NavbarContent() {
       {/* Mobile Sticky Bottom Tab Bar (Streamlined to 5 core tabs including User Center) */}
       <div
         data-mobile-bottom-bar="true"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-dark-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5 pl-[max(0.5rem,env(safe-area-inset-left,0.5rem))] pr-[max(0.5rem,env(safe-area-inset-right,0.5rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] flex items-center justify-around shadow-2xl"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-dark-950/95 backdrop-blur-xl border-t border-white/10 px-1.5 py-1.5 pl-[max(0.375rem,env(safe-area-inset-left,0.375rem))] pr-[max(0.375rem,env(safe-area-inset-right,0.375rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] flex items-center justify-around gap-0.5 shadow-2xl"
       >
         <Link
           href="/"
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition active:scale-95 ${
+          className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1 px-1 rounded-xl transition active:scale-95 whitespace-nowrap ${
             isHome ? "text-cyan-400 font-bold bg-cyan-500/10" : "text-gray-400 hover:text-white"
           }`}
         >
-          <Home className="w-5 h-5" />
+          <Home className="w-5 h-5 shrink-0" />
           <span className="text-[10px]">首页</span>
         </Link>
         <Link
           href="/category"
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition active:scale-95 ${
+          className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1 px-1 rounded-xl transition active:scale-95 whitespace-nowrap ${
             isCategory ? "text-cyan-400 font-bold bg-cyan-500/10" : "text-gray-400 hover:text-white"
           }`}
         >
-          <SlidersHorizontal className="w-5 h-5" />
+          <SlidersHorizontal className="w-5 h-5 shrink-0" />
           <span className="text-[10px]">片库</span>
         </Link>
         <Link
           href="/hall"
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition active:scale-95 ${
+          className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1 px-1 rounded-xl transition active:scale-95 whitespace-nowrap ${
             isHall ? "text-cyan-400 font-bold bg-cyan-500/10" : "text-gray-400 hover:text-white"
           }`}
         >
-          <Users className="w-5 h-5" />
+          <Users className="w-5 h-5 shrink-0" />
           <span className="text-[10px]">放映广场</span>
         </Link>
         <Link
           href="/history"
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition active:scale-95 ${
+          className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1 px-1 rounded-xl transition active:scale-95 whitespace-nowrap ${
             isHistory ? "text-cyan-400 font-bold bg-cyan-500/10" : "text-gray-400 hover:text-white"
           }`}
         >
-          <History className="w-5 h-5" />
+          <History className="w-5 h-5 shrink-0" />
           <span className="text-[10px]">历史/收藏</span>
         </Link>
         <button
           type="button"
           onClick={openAccountModal}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition active:scale-95 cursor-pointer ${
+          className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-1 px-1 rounded-xl transition active:scale-95 cursor-pointer whitespace-nowrap ${
             isAccountModalOpen ? "text-cyan-400 font-bold bg-cyan-500/10" : "text-gray-400 hover:text-white"
           }`}
         >
           {user ? (
             <div className="relative">
-              <UserCheck className="w-5 h-5 text-cyan-400" />
+              <UserCheck className="w-5 h-5 text-cyan-400 shrink-0" />
               <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 ring-1 ring-dark-950" />
             </div>
           ) : (
-            <User className="w-5 h-5" />
+            <User className="w-5 h-5 shrink-0" />
           )}
           <span className="text-[10px]">{user ? "我的" : "登录"}</span>
         </button>

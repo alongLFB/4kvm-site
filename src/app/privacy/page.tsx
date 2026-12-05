@@ -3,8 +3,8 @@ import Link from "next/link";
 
 export default function PrivacyPage() {
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4 space-y-6 text-gray-300">
-      <div className="p-6 rounded-2xl bg-dark-900 border border-white/10 space-y-4">
+    <div className="max-w-3xl mx-auto py-4 sm:py-8 px-0 sm:px-4 space-y-6 text-gray-300">
+      <div className="p-4 sm:p-6 rounded-2xl bg-dark-900 border border-white/10 space-y-4">
         <h1 className="text-xl font-bold text-white">
           隐私政策与多端数据安全说明
         </h1>

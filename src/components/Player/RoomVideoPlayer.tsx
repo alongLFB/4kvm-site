@@ -214,7 +214,7 @@ export default function RoomVideoPlayer({
           position: "left",
           index: 6,
           tooltip: "纯净去广告模式：房间同步播放已自动剔除切片插播广告",
-          html: `<span class="flex items-center gap-1.5 text-[11px] font-bold text-cyan-400 bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 rounded-full select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>纯净正片</span>`,
+          html: `<span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400 bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 rounded-full select-none cursor-default"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>纯净正片</span>`,
         },
         {
           name: "resolution",

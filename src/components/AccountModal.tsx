@@ -204,19 +204,19 @@ export function AccountModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="relative w-full max-w-xl max-h-[90vh] rounded-3xl bg-[#0f121d] border border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-md animate-in fade-in">
+      <div className="relative w-full max-w-xl max-h-[90dvh] rounded-3xl bg-[#0f121d] border border-white/10 shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-white/[0.02] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-sm">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-white/10 bg-white/[0.02] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shadow-sm shrink-0">
               <Cloud className="w-4 h-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-white truncate">
                 {user ? "用户中心与偏好设置" : "登录 / 注册通行证"}
               </h2>
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-gray-400 truncate">
                 4KVM Web 与 alonglfb-tv 全平台共用账号与多端云同步
               </p>
             </div>
@@ -224,7 +224,7 @@ export function AccountModal() {
           <button
             type="button"
             onClick={closeAccountModal}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -232,7 +232,7 @@ export function AccountModal() {
 
         {/* User Logged In: 3 Tabs (Settings, History, Favorites) */}
         {user && (
-          <div className="flex items-center gap-1 p-1 bg-black/40 border-b border-white/10 px-4 shrink-0">
+          <div className="flex items-center gap-1 p-1.5 bg-black/40 border-b border-white/10 px-2.5 sm:px-4 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -240,14 +240,15 @@ export function AccountModal() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 centerTab === "settings"
                   ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm"
                   : "text-gray-400 hover:text-white"
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>账号与偏好</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">设置</span>
+              <span className="hidden sm:inline">账号与偏好</span>
             </button>
             <button
               type="button"
@@ -256,14 +257,15 @@ export function AccountModal() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 centerTab === "history"
                   ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm"
                   : "text-gray-400 hover:text-white"
               }`}
             >
-              <History className="w-3.5 h-3.5" />
-              <span>云端历史 ({history.length})</span>
+              <History className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">历史 ({history.length})</span>
+              <span className="hidden sm:inline">云端历史 ({history.length})</span>
             </button>
             <button
               type="button"
@@ -272,20 +274,21 @@ export function AccountModal() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`flex-1 min-w-0 py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                 centerTab === "favorites"
                   ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm"
                   : "text-gray-400 hover:text-white"
               }`}
             >
-              <Star className="w-3.5 h-3.5" />
-              <span>云端收藏 ({favorites.length})</span>
+              <Star className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">收藏 ({favorites.length})</span>
+              <span className="hidden sm:inline">云端收藏 ({favorites.length})</span>
             </button>
           </div>
         )}
 
         {/* Scrollable Body */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
@@ -306,13 +309,13 @@ export function AccountModal() {
                 {/* 1. Profile Info Card */}
                 <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-base font-black text-dark-950 shadow-md">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-base font-black text-dark-950 shadow-md shrink-0">
                       {(user.name || user.email || "U").slice(0, 1).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-bold text-white truncate flex items-center gap-2">
-                        <span>{user.name}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                      <div className="text-sm font-bold text-white flex items-center gap-2 min-w-0">
+                        <span className="truncate">{user.name}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0 whitespace-nowrap">
                           已登录通行证
                         </span>
                       </div>
@@ -328,13 +331,13 @@ export function AccountModal() {
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       placeholder={`修改昵称（当前：${user.name}）`}
-                      className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50"
+                      className="flex-1 min-w-0 bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-base sm:text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50"
                     />
                     <button
                       type="button"
                       disabled={submitting || !editName.trim()}
                       onClick={handleSaveNickname}
-                      className="px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold hover:bg-cyan-500/30 disabled:opacity-40 transition cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-semibold hover:bg-cyan-500/30 disabled:opacity-40 transition cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       保存昵称
                     </button>
@@ -343,19 +346,19 @@ export function AccountModal() {
 
                 {/* 2. Cloud Sync Status Card */}
                 <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/20 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
-                      <Cloud className="w-3.5 h-3.5" />
-                      多端增量云同步已开启
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5 min-w-0">
+                      <Cloud className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">多端增量云同步已开启</span>
                     </span>
                     <button
                       type="button"
                       disabled={syncing}
                       onClick={() => void syncNow()}
-                      className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer border border-cyan-500/30"
+                      className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer border border-cyan-500/30 shrink-0 whitespace-nowrap"
                     >
                       <RefreshCw
-                        className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
+                        className={`w-3.5 h-3.5 shrink-0 ${syncing ? "animate-spin" : ""}`}
                       />
                       <span>{syncing ? "同步中..." : "立即增量同步"}</span>
                     </button>
@@ -811,7 +814,7 @@ export function AccountModal() {
 
                 {tab === "register" && (
                   <div className="flex gap-2">
-                    <div className="relative flex-1">
+                    <div className="relative flex-1 min-w-0">
                       <KeyRound className="w-4 h-4 text-gray-500 absolute left-3 top-3" />
                       <input
                         type="text"
@@ -822,14 +825,14 @@ export function AccountModal() {
                           setCode(e.target.value.replace(/\D/g, ""))
                         }
                         placeholder="6 位邮箱验证码"
-                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 tracking-wider"
+                        className="w-full bg-black/40 border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-base sm:text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 tracking-wider"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={sendCooldown > 0 || sendingCode}
                       onClick={handleSendCode}
-                      className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition cursor-pointer"
+                      className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 transition cursor-pointer"
                     >
                       {sendingCode
                         ? "发送中..."

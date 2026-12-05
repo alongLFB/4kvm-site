@@ -130,27 +130,27 @@ export function FilmPickerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-4xl bg-dark-900 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2.5 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] bg-black/80 backdrop-blur-sm animate-in fade-in">
+      <div className="relative w-full max-w-4xl bg-dark-900 border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-3 sm:space-y-4 max-h-[90dvh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2 text-base sm:text-lg font-bold text-white">
-            <Film className="w-5 h-5 text-cyan-400" />
-            {title}
+        <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-white/10 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm sm:text-lg font-bold text-white min-w-0 flex-1">
+            <Film className="w-5 h-5 text-cyan-400 shrink-0" />
+            <span className="truncate">{title}</span>
             {activeFilterCount > 0 && (
-              <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-bold px-2 py-0.5 rounded-full border border-cyan-500/30">
-                已启用 {activeFilterCount} 个过滤维度
+              <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-bold px-2 py-0.5 rounded-full border border-cyan-500/30 whitespace-nowrap shrink-0">
+                已启用 {activeFilterCount} 维
               </span>
             )}
           </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-lg transition">
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-white rounded-lg transition shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Search Bar + Controls */}
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex-1">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               id="film-picker-search"
@@ -160,7 +160,7 @@ export function FilmPickerModal({
               autoComplete="off"
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="搜索片名、演员、导演..."
-              className="w-full bg-dark-800 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition"
+              className="w-full bg-dark-800 border border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-base sm:text-xs text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition"
             />
             {searchQuery && (
               <button
@@ -350,7 +350,7 @@ export function FilmPickerModal({
         </div>
 
         {/* Film Cards Results Area */}
-        <div className="flex-1 overflow-y-auto pr-1 space-y-3 scrollbar-thin min-h-[280px]">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3 scrollbar-thin">
           {loading ? (
             <div className="py-24 text-center text-gray-400 flex flex-col items-center justify-center gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
