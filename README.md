@@ -201,7 +201,10 @@
 - **🎛️ 环境变量动态开关**：
   - 支持在 `.env` 中通过 `DISABLED_SOURCES=wujin,zuida` 临时停用任意上游源，无需修改代码；
 - **🚀 自动部署工作流 (`.github/workflows/deploy.yml`)**：推送代码至 `master` 分支自动触发 SSH 部署，自带自愈远程源与 IPv4 直连优化；
-- **🔄 多源片库定时同步流水线 (`.github/workflows/sync-vod.yml`)**：每天北京时间中午 12:00 全自动从全部 11 个启用上游拉取过去 24 小时新片与连载追更并聚合入库，同步记录自动写入 [`scripts/UPDATE_LOG.md`](./scripts/UPDATE_LOG.md)；支持在 GitHub Actions 页面手动点击 **Run workflow** 自由指定抓取小时范围。
+- **🔄 分层多源定时同步流水线 (`.github/workflows/sync-vod.yml`)**：
+  - **每 12 小时快同步**（北京时间 `12:00` & `00:00`）：自动拉取 **4 大主力高清源**（`core`：iKun + 量子 + 非凡 + 暴风）过去 24 小时更新，高频追热播新剧且留有 12h 重叠防漏抓；
+  - **每周全源总聚合**（北京时间周日 `04:00` 凌晨低峰期）：自动拉取 **全部 11 大上游源**（`all`）过去 7 天（`168h`）更新，补全长尾剧集与多备用线路；
+  - 内置并发锁、45 分钟超时保护与自动日志提交（[`scripts/UPDATE_LOG.md`](./scripts/UPDATE_LOG.md)），并支持在 GitHub Actions 页面通过 **Run workflow** 自由指定 `source` / `hours` / `merge_only`。
 
 ---
 
@@ -412,17 +415,20 @@ cp .env.example .env         # 生产部署
 # 1. 日常增量同步（过去 24 小时，全部 11 源自动聚合）
 npm run db:sync
 
-# 2. 快速同步 4 大主力高清源（iKun + 量子 + 非凡 + 暴风）
+# 2. 快速同步 4 大主力高清源（iKun + 量子 + 非凡 + 暴风，每 12h 定时任务同款）
 npm run db:sync:core
 
-# 3. 仅同步 iKun 单源（过去 24 小时）
+# 3. 周度全源总聚合（过去 7 天 / 168h，全部 11 源自动聚合，每周日定时任务同款）
+npm run db:sync:weekly
+
+# 4. 仅同步 iKun 单源（过去 24 小时）
 npm run db:sync:ikun
 
-# 4. 检测 11 个上游存活、延迟与 M3U8 直链状态 / 查看已配置源清单
+# 5. 检测 11 个上游存活、延迟与 M3U8 直链状态 / 查看已配置源清单
 npm run db:probe
 npm run db:sources
 
-# 5. 随时按片名全网搜片并一键聚合入库（支持 --year / --area 区分同名不同版本）
+# 6. 随时按片名全网搜片并一键聚合入库（支持 --year / --area 区分同名不同版本）
 node scripts/check-update.mjs 我们的蓝调 --year 2022 --sync
 node scripts/check-update.mjs 我们的蓝调 --year 2026 --area 台湾 --sync
 ```

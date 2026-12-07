@@ -2,14 +2,35 @@ name: Sync Upstream VODs
 
 on:
   schedule:
-    # 每天北京时间中午 12:00 (UTC 04:00) 自动触发全量增量更新
-    - cron: '0 4 * * *'
+    # 1. 每 12 小时快速同步 4 大主力高清源（北京时间 12:00 & 00:00，对应 UTC 04:00 & 16:00）
+    - cron: '0 4,16 * * *'
+    # 2. 每周全源汇总聚合全部 11 大上游源过去 7 天更新（北京时间周日 04:00，对应 UTC 周六 20:00）
+    - cron: '0 20 * * 6'
   workflow_dispatch:
     inputs:
-      hours:
-        description: '抓取最近几小时更新的影视数据 (默认24小时)'
+      source:
+        description: '同步上游源组 (core=4大主力 / all=全部11源 / ikun=仅iKun)'
         required: false
+        type: choice
+        default: 'core'
+        options:
+          - core
+          - all
+          - ikun
+      hours:
+        description: '抓取最近几小时更新 (常用: 24=1天, 168=7天)'
+        required: false
+        type: string
         default: '24'
+      merge_only:
+        description: '仅给本地已有影片补齐新线路 (不新增未收录影片)'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-vod
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -18,21 +39,63 @@ jobs:
   sync:
     name: Sync VODs & Commit Update Log
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+      - name: Determine Sync Strategy
+        id: strategy
+        run: |
+          EVENT_NAME="${{ github.event_name }}"
+          SCHEDULE="${{ github.event.schedule }}"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            SYNC_SOURCE="${{ github.event.inputs.source || 'core' }}"
+            SYNC_HOURS="${{ github.event.inputs.hours || '24' }}"
+            MERGE_ONLY="${{ github.event.inputs.merge_only || 'false' }}"
+            SYNC_TAG="manual:${SYNC_SOURCE}/${SYNC_HOURS}h"
+          elif [ "$SCHEDULE" = "0 20 * * 6" ]; then
+            # 每周日凌晨 04:00 (北京时间)：全部 11 源过去 7 天 (168h) 总聚合
+            SYNC_SOURCE="all"
+            SYNC_HOURS="168"
+            MERGE_ONLY="false"
+            SYNC_TAG="weekly:all/168h"
+          else
+            # 每 12 小时 (北京时间 12:00 & 00:00)：4 大主力高清源过去 24h (留 12h 重叠防漏抓)
+            SYNC_SOURCE="core"
+            SYNC_HOURS="24"
+            MERGE_ONLY="false"
+            SYNC_TAG="12h:core/24h"
+          fi
+
+          # 校验小时数为正整数，防止误传空值触发 11 源无界全库抓取
+          SYNC_HOURS=$(echo "$SYNC_HOURS" | tr -cd '0-9')
+          if [ -z "$SYNC_HOURS" ] || [ "$SYNC_HOURS" -le 0 ] 2>/dev/null; then
+            SYNC_HOURS="24"
+          fi
+
+          echo "source=${SYNC_SOURCE}" >> "$GITHUB_OUTPUT"
+          echo "hours=${SYNC_HOURS}" >> "$GITHUB_OUTPUT"
+          echo "merge_only=${MERGE_ONLY}" >> "$GITHUB_OUTPUT"
+          echo "tag=${SYNC_TAG}" >> "$GITHUB_OUTPUT"
+          echo "==> Selected Sync Strategy: [${SYNC_TAG}] source=${SYNC_SOURCE}, hours=${SYNC_HOURS}, merge_only=${MERGE_ONLY}"
 
       - name: SSH and Run Upstream Sync
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          SYNC_SOURCE: ${{ steps.strategy.outputs.source }}
+          SYNC_HOURS: ${{ steps.strategy.outputs.hours }}
+          MERGE_ONLY: ${{ steps.strategy.outputs.merge_only }}
+          SYNC_TAG: ${{ steps.strategy.outputs.tag }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
+          command_timeout: 45m
+          envs: SYNC_SOURCE,SYNC_HOURS,MERGE_ONLY,SYNC_TAG
           script: |
             set -euo pipefail
             cd ~/github/4kvm-site
-            
+
             # 暂存追更日志，同步拉取最新 scripts 目录代码
             [ -f scripts/UPDATE_LOG.md ] && cp scripts/UPDATE_LOG.md /tmp/UPDATE_LOG.md.bak 2>/dev/null || true
             git fetch origin master 2>/dev/null && git checkout origin/master -- scripts/ 2>/dev/null || true
@@ -51,8 +114,12 @@ jobs:
             sed -i 's/api\.ikunzyapi\.com/ikunzyapi.com/g' .env 2>/dev/null || true
             [ -f scripts/UPDATE_LOG.md ] || touch scripts/UPDATE_LOG.md
 
-            HOURS="${{ github.event.inputs.hours || 24 }}"
-            echo "==> Triggering Upstream VOD Sync for last ${HOURS}h in Docker container..."
+            EXTRA_ARGS=""
+            if [ "${MERGE_ONLY:-false}" = "true" ]; then
+              EXTRA_ARGS="--merge-only"
+            fi
+
+            echo "==> Triggering Upstream VOD Sync [${SYNC_TAG}] (--source ${SYNC_SOURCE} --hours ${SYNC_HOURS} ${EXTRA_ARGS})..."
 
             # 2. 检查并确保 4kvm-app 处于运行状态（若未启动则自动拉起）
             if [ -z "$(docker compose ps -q 4kvm-app 2>/dev/null || true)" ] && ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^4kvm-app$"; then
@@ -63,23 +130,26 @@ jobs:
 
             IKUN_URL="https://ikunzyapi.com/api.php/provide/vod/from/ikm3u8/at/json/"
 
-            # 3. 执行同步逻辑（优先使用 docker compose exec，其次 docker exec，最后使用 docker compose run 兜底）
+            # 3. 执行多源聚合同步逻辑（优先使用 docker compose exec，其次 docker exec，最后 docker compose run 兜底）
             if [ -n "$(docker compose ps -q 4kvm-app 2>/dev/null || true)" ]; then
               echo "==> 使用 docker compose exec 在运行中的 4kvm-app 容器内执行同步..."
-              docker compose exec -T -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --hours "${HOURS}"
+              docker compose exec -T -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --source "${SYNC_SOURCE}" --hours "${SYNC_HOURS}" ${EXTRA_ARGS}
             elif docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^4kvm-app$"; then
-              echo "==> 使用 docker exec 在 4kvm-app 容器内执行同步..."
-              docker exec -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --hours "${HOURS}"
+              echo "==> 使用 docker exec 在运行中的 4kvm-app 容器内执行同步..."
+              docker exec -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --source "${SYNC_SOURCE}" --hours "${SYNC_HOURS}" ${EXTRA_ARGS}
             else
               echo "==> [Fallback] 容器未在后台运行，正在使用一次性容器执行增量同步..."
-              docker compose run --rm -T -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --hours "${HOURS}"
+              docker compose run --rm -T -e IKUN_API_BASE="$IKUN_URL" 4kvm-app node scripts/ingest-ikun-full.mjs --source "${SYNC_SOURCE}" --hours "${SYNC_HOURS}" ${EXTRA_ARGS}
             fi
 
             # 4. 自动净化历史及增量同步可能存在的 HTML 实体
             echo "==> Running entity cleaning and verification..."
             docker compose exec -T 4kvm-app node scripts/repair-entities-and-metadata.mjs 2>/dev/null || true
 
-            echo "==> Upstream VODs Synced Successfully into 4kvm.db!"
+            echo "==> Upstream VODs Synced Successfully into 4kvm.db! [${SYNC_TAG}]"
+
+      - name: Checkout Latest Code
+        uses: actions/checkout@v4
 
       - name: Fetch UPDATE_LOG.md from Remote Server
         env:
@@ -105,7 +175,7 @@ jobs:
             "$SERVER_USER@$SERVER_HOST" "cat ~/github/4kvm-site/scripts/UPDATE_LOG.md" > ./scripts/UPDATE_LOG.md
 
           echo "==> Successfully fetched latest UPDATE_LOG.md from remote server."
-          
+
           echo "=================================================="
           echo "📝 最新追更日志预览 (前 35 行):"
           echo "=================================================="
@@ -113,6 +183,8 @@ jobs:
           echo "=================================================="
 
       - name: Auto Commit & Push UPDATE_LOG.md to GitHub
+        env:
+          SYNC_TAG: ${{ steps.strategy.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -120,7 +192,8 @@ jobs:
           if git diff --staged --quiet; then
             echo "==> No changes detected in UPDATE_LOG.md. Skipping commit."
           else
-            git commit -m "docs(vod): auto update daily ingestion log [skip ci]"
+            git commit -m "docs(vod): auto update sync log (${SYNC_TAG}) [skip ci]"
+            git pull --rebase origin master
             git push origin master
-            echo "==> 🎉 Successfully committed and pushed latest UPDATE_LOG.md to GitHub!"
+            echo "==> 🎉 Successfully committed and pushed latest UPDATE_LOG.md to GitHub! (${SYNC_TAG})"
           fi

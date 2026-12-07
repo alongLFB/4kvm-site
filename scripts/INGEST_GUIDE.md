@@ -40,9 +40,14 @@ npm run db:sync
 node scripts/ingest-ikun-full.mjs --sync --source all
 ```
 
-只同步 4 大主力核心源（iKun + 量子 + 非凡 + 暴风，速度更快）：
+只同步 4 大主力核心源（iKun + 量子 + 非凡 + 暴风，速度更快，GitHub Actions 每 12h 自动执行）：
 ```bash
 npm run db:sync:core
+```
+
+周度全源汇总聚合（全部 11 源过去 7 天 / 168 小时，GitHub Actions 每周日凌晨 04:00 自动执行）：
+```bash
+npm run db:sync:weekly
 ```
 
 自定义小时范围与指定源（例如拉取量子、非凡、1080 过去 72 小时更新）：
