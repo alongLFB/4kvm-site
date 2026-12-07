@@ -818,7 +818,10 @@ class DownloadManager {
   /**
    * Export the completed video to user's device Downloads folder or iOS Photos/Files
    */
-  public async exportVideo(taskId: string): Promise<void> {
+  public async exportVideo(
+    taskId: string,
+    options?: { skipShare?: boolean }
+  ): Promise<void> {
     const meta = await getCompletedVideoMeta(taskId);
     if (!meta) {
       throw new Error("本地未找到已完成的视频文件");
@@ -836,6 +839,7 @@ class DownloadManager {
     if (!isMobile) {
       const HUGE_FILE_THRESHOLD = 1.2 * 1024 * 1024 * 1024; // > 1.2GB 时优先流式写入磁盘，防止内存压力
       if (
+        !options?.skipShare &&
         meta.isChunked &&
         meta.chunkCount &&
         meta.chunkCount > 0 &&
@@ -851,7 +855,7 @@ class DownloadManager {
         await this.triggerBlobDownload(taskId, filename);
         return;
       } catch (blobErr) {
-        if (meta.isChunked && meta.chunkCount && meta.chunkCount > 0) {
+        if (!options?.skipShare && meta.isChunked && meta.chunkCount && meta.chunkCount > 0) {
           const res = await this.streamExportWithFilePicker(taskId, filename, mime, meta.chunkCount);
           if (res === "saved" || res === "aborted") {
             return;
@@ -864,6 +868,7 @@ class DownloadManager {
     // 2. 移动端：中小体积（<= 400MB）优先尝试原生系统分享 (可直接存储至 iOS 相册或“文件”App)
     const MOBILE_SHARE_MAX_BYTES = 400 * 1024 * 1024;
     if (
+      !options?.skipShare &&
       (meta.size || 0) <= MOBILE_SHARE_MAX_BYTES &&
       typeof navigator !== "undefined" &&
       typeof (navigator as any).share === "function" &&
@@ -908,6 +913,123 @@ class DownloadManager {
 
     // 4. 最终兜底：标准本地 Blob 下载
     await this.triggerBlobDownload(taskId, filename);
+  }
+
+  /**
+   * 批量导出同一剧集的多集视频到本地：
+   * - 桌面 Chrome/Edge：使用 showDirectoryPicker 一次选择目标文件夹，按 8MB 逐块流式落盘（零弹窗骚扰、恒定 8MB 内存）
+   * - Firefox / Safari / 移动端：按序逐集触发本地下载（带间隔防丢包）
+   */
+  public async exportVideosBatch(
+    taskIds: string[],
+    onProgress?: (info: { current: number; total: number; taskId: string }) => void
+  ): Promise<{
+    exported: number;
+    failed: number;
+    cancelled: boolean;
+    method: "directory" | "sequential";
+  }> {
+    if (!taskIds || taskIds.length === 0) {
+      return { exported: 0, failed: 0, cancelled: false, method: "sequential" };
+    }
+
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    // 1. 桌面端支持 File System Access API 目录选择时：一次选定目录，整季逐块流式写入磁盘
+    if (
+      !isMobile &&
+      typeof window !== "undefined" &&
+      typeof (window as any).showDirectoryPicker === "function"
+    ) {
+      let dirHandle: any = null;
+      let pickerUnsupported = false;
+
+      try {
+        dirHandle = await (window as any).showDirectoryPicker({ mode: "readwrite" });
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          return { exported: 0, failed: 0, cancelled: true, method: "directory" };
+        }
+        console.warn("[DownloadManager] showDirectoryPicker 不可用，降级为队列逐集下载:", err);
+        pickerUnsupported = true;
+      }
+
+      if (dirHandle && !pickerUnsupported) {
+        let exported = 0;
+        let failed = 0;
+
+        for (let i = 0; i < taskIds.length; i++) {
+          const taskId = taskIds[i];
+          onProgress?.({ current: i + 1, total: taskIds.length, taskId });
+
+          try {
+            const meta = await getCompletedVideoMeta(taskId);
+            if (!meta) {
+              failed++;
+              continue;
+            }
+
+            const rawFilename = meta.filename || `video_${i + 1}.mp4`;
+            const filename = rawFilename.replace(/[/\\?%*:|"<>]/g, "_").trim() || `video_${i + 1}.mp4`;
+            const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+            const writable = await fileHandle.createWritable();
+
+            try {
+              if (meta.isChunked && meta.chunkCount && meta.chunkCount > 0) {
+                for (let c = 0; c < meta.chunkCount; c++) {
+                  const chunk = await getCompletedChunk(taskId, c);
+                  if (chunk && chunk.byteLength > 0) {
+                    await writable.write(chunk);
+                  }
+                }
+              } else if (meta.blob) {
+                await writable.write(meta.blob);
+              } else {
+                const record = await getCompletedVideo(taskId);
+                if (!record?.blob) {
+                  throw new Error("未找到本地视频数据");
+                }
+                await writable.write(record.blob);
+              }
+              await writable.close();
+              exported++;
+            } catch (writeErr) {
+              try {
+                await writable.abort();
+              } catch {}
+              throw writeErr;
+            }
+          } catch (itemErr) {
+            console.error(`[DownloadManager] 批量导出单集失败 (${taskId}):`, itemErr);
+            failed++;
+          }
+        }
+
+        return { exported, failed, cancelled: false, method: "directory" };
+      }
+    }
+
+    // 2. 降级方案（Firefox / Safari / 移动端）：按剧集顺序间隔触发下载
+    let exported = 0;
+    let failed = 0;
+    for (let i = 0; i < taskIds.length; i++) {
+      const taskId = taskIds[i];
+      onProgress?.({ current: i + 1, total: taskIds.length, taskId });
+      try {
+        await this.exportVideo(taskId, { skipShare: true });
+        exported++;
+      } catch (err) {
+        console.error(`[DownloadManager] 队列导出单集失败 (${taskId}):`, err);
+        failed++;
+      }
+      if (i < taskIds.length - 1) {
+        await new Promise((r) => setTimeout(r, 700));
+      }
+    }
+
+    return { exported, failed, cancelled: false, method: "sequential" };
   }
 
   /**

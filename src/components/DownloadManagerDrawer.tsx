@@ -184,8 +184,10 @@ export function DownloadManagerDrawer() {
     resumeAll,
     deleteTask,
     exportVideo,
+    exportBatchVideos,
     isExporting,
     exportingTaskId,
+    batchExportState,
     playOfflineVideo,
     storageQuota,
     settings,
@@ -197,6 +199,26 @@ export function DownloadManagerDrawer() {
   const [viewMode, setViewMode] = useState<ViewMode>("grouped");
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [exportedGroupNotice, setExportedGroupNotice] = useState<{
+    groupKey: string;
+    count: number;
+  } | null>(null);
+
+  const handleExportGroup = async (group: VodTaskGroup) => {
+    if (group.tasks.length === 0) return;
+    if (group.tasks.length === 1) {
+      await exportVideo(group.tasks[0].id);
+      return;
+    }
+    const taskIds = group.tasks.map((t) => t.id);
+    const result = await exportBatchVideos(group.key, taskIds);
+    if (!result.cancelled && result.exported > 0) {
+      setExportedGroupNotice({ groupKey: group.key, count: result.exported });
+      setTimeout(() => {
+        setExportedGroupNotice((prev) => (prev?.groupKey === group.key ? null : prev));
+      }, 4000);
+    }
+  };
 
   // 智能切换默认 Tab
   useEffect(() => {
@@ -653,6 +675,10 @@ export function DownloadManagerDrawer() {
                       }
 
                       const isExpanded = expandedGroups.has(group.key);
+                      const groupBatchProgress =
+                        batchExportState?.groupKey === group.key ? batchExportState : null;
+                      const groupExportedCount =
+                        exportedGroupNotice?.groupKey === group.key ? exportedGroupNotice.count : null;
                       return (
                         <CompletedVodGroupCard
                           key={group.key}
@@ -660,6 +686,10 @@ export function DownloadManagerDrawer() {
                           isExpanded={isExpanded}
                           onToggleExpand={() => toggleGroupExpand(group.key)}
                           onDeleteGroup={() => handleDeleteGroup(group)}
+                          onExportGroup={() => handleExportGroup(group)}
+                          isAnyExporting={isExporting}
+                          batchProgress={groupBatchProgress}
+                          exportedCountNotice={groupExportedCount}
                           onPlayTask={playOfflineVideo}
                           onExportTask={exportVideo}
                           exportingTaskId={exportingTaskId}
@@ -1172,6 +1202,10 @@ function CompletedVodGroupCard({
   isExpanded,
   onToggleExpand,
   onDeleteGroup,
+  onExportGroup,
+  isAnyExporting,
+  batchProgress,
+  exportedCountNotice,
   onPlayTask,
   onExportTask,
   exportingTaskId,
@@ -1181,11 +1215,21 @@ function CompletedVodGroupCard({
   isExpanded: boolean;
   onToggleExpand: () => void;
   onDeleteGroup: () => void;
+  onExportGroup: () => void;
+  isAnyExporting?: boolean;
+  batchProgress?: { current: number; total: number; currentTaskId?: string } | null;
+  exportedCountNotice?: number | null;
   onPlayTask: (id: string) => void;
   onExportTask: (id: string) => void;
   exportingTaskId?: string | null;
   onDeleteTask: (id: string) => void;
 }) {
+  const isGroupExporting = Boolean(batchProgress);
+  const batchPercent =
+    batchProgress && batchProgress.total > 0
+      ? Math.round((batchProgress.current / batchProgress.total) * 100)
+      : 0;
+
   return (
     <div className="rounded-2xl bg-[#0c101c]/80 backdrop-blur-xl border border-white/[0.08] overflow-hidden shadow-lg transition-all duration-300 ease-spring hover:border-emerald-500/40 hover:shadow-[0_4px_30px_rgba(16,185,129,0.12)]">
       {/* Group Header */}
@@ -1222,18 +1266,70 @@ function CompletedVodGroupCard({
               <span>·</span>
               <span className="whitespace-nowrap">占用空间：{formatBytes(group.totalSize)}</span>
             </div>
+
+            {isGroupExporting && batchProgress && (
+              <div className="pt-1 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-mono text-emerald-300">
+                  <span>正在批量导出到本地 ({batchProgress.current}/{batchProgress.total} 集)...</span>
+                  <span>{batchPercent}%</span>
+                </div>
+                <div className="w-full bg-[#05070e] rounded-full h-1.5 overflow-hidden border border-white/[0.05]">
+                  <div
+                    className="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.max(batchPercent, 5)}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* 快速播放首集与折叠按钮 */}
-        <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]" onClick={(e) => e.stopPropagation()}>
+        {/* 快速播放首集、批量导出整剧与折叠按钮 */}
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.05]" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={() => onPlayTask(group.tasks[0].id)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-dark-950 font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-[0_2px_15px_rgba(34,211,238,0.35)] active:scale-95"
+            className="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 hover:from-cyan-300 hover:to-teal-300 text-dark-950 font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer shadow-[0_2px_15px_rgba(34,211,238,0.35)] active:scale-95 whitespace-nowrap"
             title="播放第 1 集"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>离线播</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportGroup}
+            disabled={isAnyExporting}
+            className={`px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all duration-200 cursor-pointer border active:scale-95 whitespace-nowrap disabled:opacity-60 disabled:cursor-wait ${
+              exportedCountNotice
+                ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+                : isGroupExporting
+                ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/35"
+                : "bg-white/[0.05] hover:bg-emerald-500/15 text-gray-200 hover:text-emerald-300 border-white/[0.08] hover:border-emerald-400/35"
+            }`}
+            title={
+              group.tasks.length > 1
+                ? `一键批量导出该剧全部 ${group.tasks.length} 集到本地文件夹`
+                : "导出保存为本地文件"
+            }
+          >
+            {isGroupExporting && batchProgress ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span className="font-mono">
+                  {batchProgress.current}/{batchProgress.total}
+                </span>
+              </>
+            ) : exportedCountNotice ? (
+              <>
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>已导出 {exportedCountNotice} 集</span>
+              </>
+            ) : (
+              <>
+                <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
+                <span>{group.tasks.length > 1 ? "批量导出" : "导出"}</span>
+              </>
+            )}
           </button>
 
           <button

@@ -60,8 +60,23 @@ interface DownloadContextType {
   resumeAll: () => Promise<void>;
   deleteTask: (taskId: string) => Promise<void>;
   exportVideo: (taskId: string) => Promise<void>;
+  exportBatchVideos: (
+    groupKey: string,
+    taskIds: string[]
+  ) => Promise<{
+    exported: number;
+    failed: number;
+    cancelled: boolean;
+    method: "directory" | "sequential";
+  }>;
   isExporting: boolean;
   exportingTaskId: string | null;
+  batchExportState: {
+    groupKey: string;
+    current: number;
+    total: number;
+    currentTaskId?: string;
+  } | null;
   playOfflineVideo: (taskId: string) => Promise<void>;
   currentOfflineVideo: OfflinePlaybackState | null;
   closeOfflinePlayer: () => void;
@@ -217,6 +232,12 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
 
   const [isExporting, setIsExporting] = useState(false);
   const [exportingTaskId, setExportingTaskId] = useState<string | null>(null);
+  const [batchExportState, setBatchExportState] = useState<{
+    groupKey: string;
+    current: number;
+    total: number;
+    currentTaskId?: string;
+  } | null>(null);
 
   const exportVideo = useCallback(async (taskId: string) => {
     setIsExporting(true);
@@ -231,6 +252,42 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
       setExportingTaskId(null);
     }
   }, []);
+
+  const exportBatchVideos = useCallback(
+    async (groupKey: string, taskIds: string[]) => {
+      if (taskIds.length === 0) {
+        return { exported: 0, failed: 0, cancelled: false, method: "sequential" as const };
+      }
+
+      setIsExporting(true);
+      setBatchExportState({ groupKey, current: 0, total: taskIds.length });
+      try {
+        const result = await downloadManager.exportVideosBatch(taskIds, (progress) => {
+          setExportingTaskId(progress.taskId);
+          setBatchExportState({
+            groupKey,
+            current: progress.current,
+            total: progress.total,
+            currentTaskId: progress.taskId,
+          });
+        });
+
+        if (!result.cancelled && result.failed > 0) {
+          alert(`批量导出完成：成功 ${result.exported} 集，失败 ${result.failed} 集`);
+        }
+        return result;
+      } catch (err: any) {
+        console.error("[DownloadContext] 批量导出失败:", err);
+        alert(err?.message || "批量导出异常，请稍后重试");
+        return { exported: 0, failed: taskIds.length, cancelled: false, method: "sequential" as const };
+      } finally {
+        setIsExporting(false);
+        setExportingTaskId(null);
+        setBatchExportState(null);
+      }
+    },
+    []
+  );
 
   const playOfflineVideo = useCallback(
     async (taskId: string) => {
@@ -280,8 +337,10 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
     resumeAll,
     deleteTask,
     exportVideo,
+    exportBatchVideos,
     isExporting,
     exportingTaskId,
+    batchExportState,
     playOfflineVideo,
     currentOfflineVideo,
     closeOfflinePlayer,
