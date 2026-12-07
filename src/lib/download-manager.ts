@@ -12,6 +12,7 @@ import {
   getDownloadedSegmentIndices,
   deleteSegmentsForTask,
   saveCompletedChunk,
+  getCompletedChunk,
   saveCompletedVideo,
   getCompletedVideo,
   getCompletedVideoMeta,
@@ -711,6 +712,110 @@ class DownloadManager {
   }
 
   /**
+   * 探测当前激活的 Service Worker 是否真正支持 /offline-media/ 虚拟流路由
+   * 避免旧版 SW 缓存或浏览器绕过 SW 时直接打到 Next.js 服务端报 404 ("File wasn't available on site")
+   */
+  private async canUseSwOfflineMedia(): Promise<boolean> {
+    if (typeof navigator === "undefined" || !navigator.serviceWorker) {
+      return false;
+    }
+
+    let hasController = Boolean(navigator.serviceWorker.controller);
+    if (!hasController) {
+      try {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((r) => setTimeout(r, 500)),
+        ]);
+        hasController = Boolean(navigator.serviceWorker.controller);
+      } catch {}
+    }
+    if (!hasController) return false;
+
+    try {
+      const res = await fetch("/offline-media/__ping__", { cache: "no-store" });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 桌面端超大文件原生流式落盘（File System Access API，恒定 8MB 内存峰值，完全不经网络/SW）
+   */
+  private async streamExportWithFilePicker(
+    taskId: string,
+    filename: string,
+    mime: string,
+    chunkCount: number
+  ): Promise<"saved" | "aborted" | "unsupported"> {
+    if (typeof window === "undefined" || typeof (window as any).showSaveFilePicker !== "function") {
+      return "unsupported";
+    }
+
+    const isTs = mime === "video/mp2t" || filename.toLowerCase().endsWith(".ts");
+    const ext = isTs ? ".ts" : ".mp4";
+
+    let fileHandle: any;
+    try {
+      fileHandle = await (window as any).showSaveFilePicker({
+        suggestedName: filename,
+        types: [
+          {
+            description: isTs ? "MPEG-TS 视频文件" : "MP4 视频文件",
+            accept: { [isTs ? "video/mp2t" : "video/mp4"]: [ext] },
+          },
+        ],
+      });
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        return "aborted";
+      }
+      return "unsupported";
+    }
+
+    const writable = await fileHandle.createWritable();
+    try {
+      for (let i = 0; i < chunkCount; i++) {
+        const chunk = await getCompletedChunk(taskId, i);
+        if (chunk && chunk.byteLength > 0) {
+          await writable.write(chunk);
+        }
+      }
+      await writable.close();
+      return "saved";
+    } catch (writeErr) {
+      try {
+        await writable.abort();
+      } catch {}
+      throw writeErr;
+    }
+  }
+
+  /**
+   * 使用本地 Blob 触发一键下载（完全离线，不发 HTTP 请求，彻底杜绝 404 / File wasn't available on site）
+   */
+  private async triggerBlobDownload(taskId: string, filename: string): Promise<void> {
+    const record = await getCompletedVideo(taskId);
+    if (!record || !record.blob) {
+      throw new Error("本地未找到已完成的视频文件数据");
+    }
+
+    const blobUrl = URL.createObjectURL(record.blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(() => {
+      URL.revokeObjectURL(blobUrl);
+    }, 120000);
+  }
+
+  /**
    * Export the completed video to user's device Downloads folder or iOS Photos/Files
    */
   public async exportVideo(taskId: string): Promise<void> {
@@ -719,34 +824,47 @@ class DownloadManager {
       throw new Error("本地未找到已完成的视频文件");
     }
 
-    const filename = meta.filename || "video.mp4";
+    const rawFilename = meta.filename || "video.mp4";
+    const filename = rawFilename.replace(/[/\\?%*:|"<>]/g, "_").trim() || "video.mp4";
     const mime = meta.mimeType || "video/mp4";
-
-    // 检查 Service Worker 是否已就绪
-    let isSwActive = false;
-    if (typeof navigator !== "undefined" && navigator.serviceWorker) {
-      if (navigator.serviceWorker.controller) {
-        isSwActive = true;
-      } else {
-        try {
-          await Promise.race([
-            navigator.serviceWorker.ready,
-            new Promise((r) => setTimeout(r, 500)),
-          ]);
-          if (navigator.serviceWorker.controller) {
-            isSwActive = true;
-          }
-        } catch {}
-      }
-    }
 
     const isMobile =
       typeof navigator !== "undefined" &&
       /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
-    // 1. 移动端优先尝试原生系统分享 (可直接存储至 iOS 相册或“文件”App)
+    // 1. 桌面端：完全走本地零网络方案，绝不经由 SW /offline-media/（规避 Chromium <a download> 绕过 SW 导致 404）
+    if (!isMobile) {
+      const HUGE_FILE_THRESHOLD = 1.2 * 1024 * 1024 * 1024; // > 1.2GB 时优先流式写入磁盘，防止内存压力
+      if (
+        meta.isChunked &&
+        meta.chunkCount &&
+        meta.chunkCount > 0 &&
+        (meta.size || 0) > HUGE_FILE_THRESHOLD
+      ) {
+        const res = await this.streamExportWithFilePicker(taskId, filename, mime, meta.chunkCount);
+        if (res === "saved" || res === "aborted") {
+          return;
+        }
+      }
+
+      try {
+        await this.triggerBlobDownload(taskId, filename);
+        return;
+      } catch (blobErr) {
+        if (meta.isChunked && meta.chunkCount && meta.chunkCount > 0) {
+          const res = await this.streamExportWithFilePicker(taskId, filename, mime, meta.chunkCount);
+          if (res === "saved" || res === "aborted") {
+            return;
+          }
+        }
+        throw blobErr;
+      }
+    }
+
+    // 2. 移动端：中小体积（<= 400MB）优先尝试原生系统分享 (可直接存储至 iOS 相册或“文件”App)
+    const MOBILE_SHARE_MAX_BYTES = 400 * 1024 * 1024;
     if (
-      isMobile &&
+      (meta.size || 0) <= MOBILE_SHARE_MAX_BYTES &&
       typeof navigator !== "undefined" &&
       typeof (navigator as any).share === "function" &&
       typeof (navigator as any).canShare === "function"
@@ -765,45 +883,31 @@ class DownloadManager {
           }
         }
       } catch (shareErr: any) {
-        if (shareErr.name === "AbortError") {
+        if (shareErr?.name === "AbortError") {
           return; // 用户主动取消
         }
         console.warn("[DownloadManager] Web Share 导出异常，平滑降级至流式附件下载:", shareErr);
       }
     }
 
-    // 2. Service Worker 流式附件下载 (彻底解决 iOS/移动端 a download 无法下载 blob 且白屏/无响应的问题)
-    if (isSwActive) {
-      const isTs = meta.mimeType === "video/mp2t" || filename.endsWith(".ts");
+    // 3. 移动端大文件：探测确认 SW 已就绪支持 /offline-media/ 后，走 SW 流式附件下载
+    // 注意：此处刻意不设置 a.download 属性，避免 Chromium 下载器绕过 SW；改由 SW 返回 Content-Disposition: attachment
+    if (await this.canUseSwOfflineMedia()) {
+      const isTs = meta.mimeType === "video/mp2t" || filename.toLowerCase().endsWith(".ts");
       const streamFilename = isTs ? "video.ts" : "video.mp4";
       const downloadUrl = `/offline-media/${encodeURIComponent(taskId)}/${streamFilename}?download=1&filename=${encodeURIComponent(filename)}`;
 
       const a = document.createElement("a");
       a.href = downloadUrl;
-      a.download = filename;
+      a.style.display = "none";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       return;
     }
 
-    // 3. 兜底回退：组装标准 Blob 下载
-    const record = await getCompletedVideo(taskId);
-    if (!record || !record.blob) {
-      throw new Error("本地未找到已完成的视频文件数据");
-    }
-
-    const blobUrl = URL.createObjectURL(record.blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-
-    setTimeout(() => {
-      URL.revokeObjectURL(blobUrl);
-    }, 60000);
+    // 4. 最终兜底：标准本地 Blob 下载
+    await this.triggerBlobDownload(taskId, filename);
   }
 
   /**
@@ -818,25 +922,7 @@ class DownloadManager {
       throw new Error("本地未找到可离线播放的视频");
     }
 
-    // 严格检查 Service Worker 是否已就绪并控制页面
-    let isSwActive = false;
-    if (typeof navigator !== "undefined" && navigator.serviceWorker) {
-      if (navigator.serviceWorker.controller) {
-        isSwActive = true;
-      } else {
-        try {
-          await Promise.race([
-            navigator.serviceWorker.ready,
-            new Promise((r) => setTimeout(r, 600)),
-          ]);
-          if (navigator.serviceWorker.controller) {
-            isSwActive = true;
-          }
-        } catch {}
-      }
-    }
-
-    if (isSwActive) {
+    if (await this.canUseSwOfflineMedia()) {
       const isTs = meta.mimeType === "video/mp2t" || meta.filename.endsWith(".ts");
       const streamFilename = isTs ? "playlist.m3u8" : "video.mp4";
       return `/offline-media/${encodeURIComponent(taskId)}/${streamFilename}`;

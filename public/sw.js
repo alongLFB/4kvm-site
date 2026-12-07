@@ -1,4 +1,4 @@
-const CACHE_NAME = '4kvm-pwa-v5';
+const CACHE_NAME = '4kvm-pwa-v6';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -83,14 +83,28 @@ async function getChunkOffsets(db, taskId, meta) {
   });
 }
 
+function buildAttachmentHeader(downloadName, isTs) {
+  const safeName = String(downloadName || (isTs ? 'video.ts' : 'video.mp4')).replace(/[/\\?%*:|"<>]/g, '_');
+  const fallbackName = isTs ? 'video.ts' : 'video.mp4';
+  return `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`;
+}
+
 /**
  * Handle /offline-media/:taskId/:filename
  * Supports:
+ * 0. Health ping: /offline-media/__ping__
  * 1. Virtual HLS playlist: playlist.m3u8 & segment_:idx.(ts|mp4)
  * 2. Virtual MP4/TS with zero-OOM chunk-level HTTP 206 Partial Content (Range Requests)
  * 3. Direct streamed file attachment download (?download=1)
  */
 async function handleOfflineMedia(event, url) {
+  if (url.pathname === '/offline-media/__ping__') {
+    return new Response('ok', {
+      status: 200,
+      headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
+    });
+  }
+
   const match = url.pathname.match(/^\/offline-media\/([^/]+)\/(.+)$/);
   if (!match) {
     return new Response('Invalid offline media URL', { status: 400 });
@@ -189,8 +203,10 @@ async function handleOfflineMedia(event, url) {
       };
       if (isDownload) {
         const downloadName = url.searchParams.get('filename') || meta.filename || 'video.mp4';
-        headers['Content-Disposition'] = `attachment; filename="${encodeURIComponent(downloadName)}"`;
+        const isTs = meta.mimeType === 'video/mp2t' || downloadName.toLowerCase().endsWith('.ts');
+        headers['Content-Disposition'] = buildAttachmentHeader(downloadName, isTs);
       }
+      try { db.close(); } catch {}
       return new Response(meta.blob, { status: 200, headers });
     }
 
@@ -228,7 +244,7 @@ async function handleOfflineMedia(event, url) {
     return new Response('No video chunks available in storage', { status: 404 });
   }
 
-  const computedTotal = totalSize || chunkOffsets.reduce((acc, c) => acc + c.size, 0);
+  const computedTotal = chunkOffsets.reduce((acc, c) => acc + c.size, 0) || totalSize;
 
   // 3.1 完整下载请求 (例如点击【下载到本地】或无 Range 头的直接拉取)
   if (!rangeHeader) {
@@ -241,22 +257,50 @@ async function handleOfflineMedia(event, url) {
     };
     if (isDownload) {
       const downloadName = url.searchParams.get('filename') || meta.filename || 'video.mp4';
-      downloadHeaders['Content-Disposition'] = `attachment; filename="${encodeURIComponent(downloadName)}"`;
+      const isTs = meta.mimeType === 'video/mp2t' || downloadName.toLowerCase().endsWith('.ts');
+      downloadHeaders['Content-Disposition'] = buildAttachmentHeader(downloadName, isTs);
     }
+
+    // 通过 event.waitUntil 延长 Service Worker 生命周期，避免大文件流式导出中途被浏览器回收
+    let resolveStreamDone;
+    const streamDone = new Promise((resolve) => {
+      resolveStreamDone = resolve;
+    });
+    if (event && typeof event.waitUntil === 'function') {
+      event.waitUntil(streamDone);
+    }
+
+    const finishStream = () => {
+      try { db.close(); } catch {}
+      if (resolveStreamDone) {
+        resolveStreamDone();
+        resolveStreamDone = null;
+      }
+    };
 
     // 采用 ReadableStream 逐块推送，内存峰值恒定在单个切片大小 (8MB)，轻松下载数 GB 巨幅蓝光影片
     let currentIdx = 0;
     const stream = new ReadableStream({
       async pull(controller) {
-        if (currentIdx >= chunkOffsets.length) {
+        try {
+          while (currentIdx < chunkOffsets.length) {
+            const info = chunkOffsets[currentIdx++];
+            const data = await getStoredChunkByIndex(db, taskId, info.index);
+            if (data) {
+              const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+              controller.enqueue(bytes);
+              return;
+            }
+          }
           controller.close();
-          return;
+          finishStream();
+        } catch (err) {
+          controller.error(err);
+          finishStream();
         }
-        const info = chunkOffsets[currentIdx++];
-        const data = await getStoredChunkByIndex(db, taskId, info.index);
-        if (data) {
-          controller.enqueue(data);
-        }
+      },
+      cancel() {
+        finishStream();
       },
     });
 

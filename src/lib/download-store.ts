@@ -429,6 +429,24 @@ export async function getCompletedChunks(taskId: string): Promise<Uint8Array[]> 
   });
 }
 
+export async function getCompletedChunk(
+  taskId: string,
+  chunkIndex: number
+): Promise<Uint8Array | null> {
+  return safeIdbOperation(async (db) => {
+    return new Promise<Uint8Array | null>((resolve, reject) => {
+      const tx = db.transaction("completed_chunks", "readonly");
+      const store = tx.objectStore("completed_chunks");
+      const req = store.get(`${taskId}_${chunkIndex}`);
+      req.onsuccess = () => {
+        const rec = req.result as CompletedChunkRecord | undefined;
+        resolve(rec ? rec.data : null);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  });
+}
+
 export async function deleteCompletedChunksForTask(taskId: string): Promise<void> {
   return safeIdbOperation(async (db) => {
     return new Promise<void>((resolve, reject) => {
