@@ -1,136 +1,104 @@
-# 4KVM 片库采集与增量同步引擎使用手册 (ingest-ikun-full.mjs)
+# 4KVM 多源聚合片库采集与同步手册
 
-scripts/ingest-ikun-full.mjs 是 4KVM 系统的核心片库入库与同步引擎。负责与 **iKun 国际专线 (1080P原画秒播)** 上游资源站对接，执行全量抓取、增量追更、断点续传及定向分类入库。
+`scripts/ingest-ikun-full.mjs` 与 `scripts/check-update.mjs` 已升级为**多上游资源站聚合引擎**，上游配置统一维护在 [`scripts/sources.config.mjs`](./sources.config.mjs)。
+
+核心特性：
+- **同片多线路自动合并**：通过 `vod_source_refs` + `douban_id` + 归一化片名/年份/大类，将多个上游的同一部影片自动聚合到同一条记录的 `sources` 数组中，前端播放页原生支持一键切换线路，**不产生重复卡片**。
+- **自动提取 M3U8 直链**：自动拆分 `vod_play_from` / `vod_play_url` 中的 `$$$` 多组地址，过滤网页嵌入 share 链接，仅保留 `ArtPlayer` 可直接播放的 `.m3u8` 直链。
+- **跨站分类归一化**：按各站中文分类名统一映射到 4KVM 标准分类体系，完全兼容前端筛选与 `GATED_CONFIG` 专区保护。
+- **观看历史无损兼容**：`ikun` 优先级为 `1`（始终位于 `sources[0]`），已有用户的观看进度与收藏完全不受影响。
 
 ---
 
-## 🚀 快速常用命令示例
+## 🌐 已接入上游资源站清单 (共 11 个)
 
-### 1. 增量追更（最常用，日常定时同步）
-同步过去 24 小时内更新的所有影视剧集（自动插入新片、更新已有剧集的最新集数）：
+| 优先级 | Key | 前端展示名称 | 分组 | 接口地址 |
+| :---: | :--- | :--- | :---: | :--- |
+| 1 | `ikun` | ⚡ iKun 国际专线 (1080P原画秒播) | `core` | `https://ikunzyapi.com/api.php/provide/vod/from/ikm3u8/at/json/` |
+| 2 | `lzi` | 🚀 量子高清专线 (M3U8) | `core` | `https://cj.lziapi.com/api.php/provide/vod/` |
+| 3 | `ffzy` | 🎬 非凡蓝光专线 (M3U8) | `core` | `https://cj.ffzyapi.com/api.php/provide/vod/` |
+| 4 | `bfzy` | 🌪️ 暴风极速专线 (M3U8) | `core` | `https://bfzyapi.com/api.php/provide/vod/` |
+| 5 | `1080zy` | 💎 1080优质高清专线 | `standard` | `https://api.1080zyku.com/inc/apijson.php` |
+| 6 | `hongniu` | 🔥 红牛国内专线 (M3U8) | `standard` | `https://www.hongniuzy2.com/api.php/provide/vod/` |
+| 7 | `zy360` | 🛡️ 360高速专线 (M3U8) | `standard` | `https://360zy.com/api.php/provide/vod/` |
+| 8 | `guangsu` | ✨ 光速高清专线 (M3U8) | `standard` | `https://api.guangsuapi.com/api.php/provide/vod/` |
+| 9 | `jszy` | ⚡ 极速高清专线 (M3U8) | `standard` | `https://jszyapi.com/api.php/provide/vod/` |
+| 10 | `wujin` | 🌌 无尽综合专线 (M3U8) | `standard` | `https://api.wujinapi.com/api.php/provide/vod/` |
+| 11 | `zuida` | 📦 最大资源专线 (M3U8) | `standard` | `https://api.zuidapi.com/api.php/provide/vod/` |
+
+> 如需临时停用某个上游，可在 `.env` 中配置 `DISABLED_SOURCES=wujin,zuida`（无需改代码）。
+
+---
+
+## 🚀 常用命令速查
+
+### 1. 日常增量追更（推荐，定时任务首选）
+默认并发/顺序拉取**全部 11 个上游过去 24 小时**的新片与连载更新，自动合并线路并写入 [`scripts/UPDATE_LOG.md`](./UPDATE_LOG.md)：
 ```bash
-node scripts/ingest-ikun-full.mjs --incremental
-# 或者使用别名：
-node scripts/ingest-ikun-full.mjs --sync
-```
-> 📝 **自动生成更新日志**：每次运行增量追更后，系统会自动在 [`scripts/UPDATE_LOG.md`](./UPDATE_LOG.md) 中以 Markdown 表格记录本次同步的**新增入库影片**与**剧集连载追更清单**（最新更新始终显示在最顶部）。若临时不需要写入日志，可追加 `--no-log` 参数。
-
-### 2. 自定义小时范围增量
-只同步过去 6 小时内最新更新的影片：
-` ash
-node scripts/ingest-ikun-full.mjs --hours 6
-`
-
-### 3. 断点续传（大盘采集中途中断）
-如果全量采集因为网络断开、服务器重启等原因中断，**无需从第 1 页重跑**，直接断点续传：
-`ash
-node scripts/ingest-ikun-full.mjs --resume
-`
-> 引擎会自动读取 data/ikun_progress.json 中的 lastPage 并从下一页无缝继续。
-
-### 4. 定向采集某个特定分类
-例如：仅采集 **🔥 爽文短剧**（分类 ID: 45）：
-`ash
-node scripts/ingest-ikun-full.mjs --type 45
-`
-例如：同时采集 **足球 (41)** 与 **NBA (51)** 赛事：
-`ash
-node scripts/ingest-ikun-full.mjs --types 41,51
-`
-
-### 5. 快速抽样测试（限制最大页数）
-仅抓取前 2 页进行测试验证，避免拉取过多数据：
-`ash
-node scripts/ingest-ikun-full.mjs --max-pages 2
-# 也可以与分类结合：
-node scripts/ingest-ikun-full.mjs --type 45 --max-pages 2
-`
-
-### 6. 全量清空重建数据库（高危慎用）
-清空现有全部数据表，重建 FTS5 全文索引，并从第 1 页开始重新全量采集：
-```bash
-node scripts/ingest-ikun-full.mjs --reset
+npm run db:sync
+# 等价于：
+node scripts/ingest-ikun-full.mjs --sync --source all
 ```
 
-### 7. 单剧更新检查与单片同步 (check-update.mjs)
-快速检查某部指定影视（支持按上游 Raw ID 或直接按片名）在本地与上游是否有新集数更新，并可一键单片同步入库：
+只同步 4 大主力核心源（iKun + 量子 + 非凡 + 暴风，速度更快）：
 ```bash
-# 按 Raw ID 检查（如斗破苍穹年番: 15952）
-node scripts/check-update.mjs 15952
+npm run db:sync:core
+```
 
-# 按 片名 直接检查
-node scripts/check-update.mjs 斗破苍穹年番
+自定义小时范围与指定源（例如拉取量子、非凡、1080 过去 72 小时更新）：
+```bash
+node scripts/ingest-ikun-full.mjs --hours 72 --source lzi,ffzy,1080zy
+```
 
-# 若查到有新集数，一键同步该片入库更新
-node scripts/check-update.mjs 15952 --sync
+### 2. 全网 11 源按片名搜片 & 一键聚合补录 (`check-update.mjs`)
+想找某部剧（或给已有剧补全多条高清线路），直接按片名搜索全部 11 个上游：
+```bash
+# 仅查看全网哪些源有收录、各有多少集
+node scripts/check-update.mjs 我们的蓝调
+
+# 一键将精确匹配的全部上游 M3U8 线路合并入库
+node scripts/check-update.mjs 我们的蓝调 --sync
+
+# 区分同片名翻拍版（按年份或地区筛选）
+node scripts/check-update.mjs 我们的蓝调 --year 2026 --area 台湾 --sync
+
+# 只查核心 4 大源并同步
+node scripts/check-update.mjs 斗破苍穹年番 --source core --sync
+```
+
+### 3. 上游可用性与延迟探测
+随时一键检测全部 11 个上游接口是否存活、延迟多少、M3U8 直链是否正常：
+```bash
+npm run db:probe
+# 查看全部已配置源清单
+npm run db:sources
+```
+
+### 4. 单源定向采集 / 断点续传
+```bash
+# 仅给现有库里的影片补充量子线路（不新增冷门旧片）
+node scripts/ingest-ikun-full.mjs --source lzi --max-pages 50 --merge-only
+
+# 从断点继续采集某个源
+node scripts/ingest-ikun-full.mjs --source lzi --resume
+
+# 仅同步 iKun 单个分类（如短剧 45）
+node scripts/ingest-ikun-full.mjs --source ikun --type 45
 ```
 
 ---
 
-## 📋 命令行参数速查表
+## 📋 命令行参数一览 (`ingest-ikun-full.mjs`)
 
-| 参数选项 | 类型 | 说明 | 示例 |
-| :--- | :--- | :--- | :--- |
-| --incremental / --sync | Flag | 增量模式，默认抓取过去 24 小时更新的影片 | 
-ode scripts/ingest-ikun-full.mjs --sync |
-| --hours <N> | Number | 指定增量抓取过去 N 小时内的数据 | 
-ode scripts/ingest-ikun-full.mjs --hours 12 |
-| --resume | Flag | 启用断点续传，从上次保存的页码继续运行 | 
-ode scripts/ingest-ikun-full.mjs --resume |
-| --type <ID> / --type-id <ID> | Number | 仅采集指定单个分类 ID 的影视 | 
-ode scripts/ingest-ikun-full.mjs --type 45 |
-| --types <ID1,ID2,...> | String | 批量采集多个指定分类 ID（逗号分隔） | 
-ode scripts/ingest-ikun-full.mjs --types 41,51,52 |
-| --max-pages <N> | Number | 限制抓取的最大页数（用于调试验证） | 
-ode scripts/ingest-ikun-full.mjs --max-pages 5 |
-| `--reset` | Flag | 清空现有数据表与断点缓存，重新初始化数据库 | `node scripts/ingest-ikun-full.mjs --reset` |
-| `--no-log` | Flag | 增量同步时不写入 `scripts/UPDATE_LOG.md` 日志文件 | `node scripts/ingest-ikun-full.mjs --incremental --no-log` |
-
----
-
-## 🗂️ 上游分类 ID (Type ID) 完整映射表
-
-| 一级大类 | 分类 ID (	ype_id) | 子分类名称 (sub_type) | 备注说明 |
-| :--- | :--- | :--- | :--- |
-| **🎬 电影** | 1 | 电影 | 电影主类 |
-| | 6 ~ 22 | 动作(6)、喜剧(7)、爱情(8)、科幻(9)、恐怖(10)、剧情(11)、战争(12)、惊悚(13)、家庭(14)、古装(15)、历史(16)、悬疑(17)、犯罪(18)、灾难(19)、纪录片(20)、短片(21)、动画片(22) | 电影各细分题材 |
-| **📺 电视剧** | 2 | 电视剧 | 剧集主类 |
-| | 23 | 国产剧 | 华语连续剧 |
-| | 24 | 香港剧 | TVB / 港剧 |
-| | 25 | 韩国剧 | 韩剧 |
-| | 26 | 欧美剧 | 美剧 / 英剧 |
-| | 27 | 台湾剧 | 台剧 |
-| | 28 | 日本剧 | 日剧 |
-| | 29 | 海外剧 | 其它小众地区剧集 |
-| | 30 | 泰国剧 | 泰剧 |
-| | 45 | 🔥 爽文短剧 | 热门短剧 / 微短剧专区 |
-| **🎤 综艺** | 3 | 综艺 | 综艺主类 |
-| | 31 ~ 34 | 大陆综艺(31)、港台综艺(32)、日韩综艺(33)、欧美综艺(34) | 各地区热门综艺秀 |
-| **✨ 动漫** | 4 | 动漫 | 动漫主类 |
-| | 35 ~ 37 | 国产动漫(35)、欧美动漫(36)、日本动漫(37) | 国漫、日番、美漫 |
-| **⚽ 体育** | 40 | 体育 | 体育综合专区 (默认需口令解锁) |
-| | 41 | 足球 | 综合足球比赛 |
-| | 46 ~ 50 | 德甲(46)、意甲(47)、英超(48)、西甲(49)、法甲(50) | 欧洲五大联赛常规赛与淘汰赛 |
-| | 51 | NBA | NBA 常规赛 / 季后赛 / 总决赛全场 |
-| | 52 | CBA | 中国男子篮球职业联赛 |
-| | 53 | LPL | 英雄联盟职业联赛 / 电竞赛事 |
-| | 54 | WCBA | 中国女子篮球联赛 |
-| | 55 | 篮球 | 综合篮球赛事 |
-
-> ⚠️ **内置安全过滤**：分类 ID 5（伦理片）与 56（里番动漫）在引擎核心层被 EXCLUDE_TYPE_IDS 永久排除，即使传入也不会入库。
-
----
-
-## ⚙️ 底层架构与执行机制
-
-1. **并发与频控保护 (DELAY_MS = 350)**：
-   - 默认每个 API 请求间隔 350ms（约为 2.8 次请求/秒），防止触发上游 CDN 的防爬封禁；
-   - 内置请求重试与超时保护（单次超时 15s，失败指数退避重试最多 3 次）。
-2. **事务批量提交 (BATCH_SIZE)**：
-   - 全量采集时每 10 页批量开一次 SQLite 事务统一提交，兼顾入库速度与数据安全；
-   - 增量模式 (--hours) 每页即时提交，确保数据秒级对外生效。
-3. **断点状态记录 (data/ikun_progress.json)**：
-   - 每次批量提交后自动写入当前页码、已抓取总数及时间戳；
-   - 异常退出后再次带 --resume 运行即可接着跑。
-4. **WAL 预写日志与 Checkpoint**：
-   - 脚本执行完毕后会自动触发 PRAGMA wal_checkpoint(TRUNCATE);，使数据库立即收敛，供 Next.js 生产环境零等待极速读取。
+| 参数 | 说明 | 示例 |
+| :--- | :--- | :--- |
+| `--sync` / `--incremental` | 增量模式（默认过去 24 小时、默认 `--source all`） | `node scripts/ingest-ikun-full.mjs --sync` |
+| `--source <sel>` | 指定上游：`all` / `core` / 单个或多个 key 逗号分隔 | `--source lzi,ffzy,bfzy` |
+| `--hours <N>` | 拉取过去 N 小时内更新的影片 | `--hours 72 --source all` |
+| `--merge-only` | 仅给本地已有影片挂载新线路，不新增未收录影片 | `--source lzi --merge-only` |
+| `--max-pages <N>` | 限制每个源最多抓取页数（调试/抽样用） | `--source lzi --max-pages 3` |
+| `--resume` | 从对应源的 `data/progress_<key>.json` 断点续传 | `--source lzi --resume` |
+| `--probe` | 并发探测所有上游可用性、延迟与 M3U8 直链抽检 | `npm run db:probe` |
+| `--list-sources` | 打印所有已配置上游源清单 | `npm run db:sources` |
+| `--no-log` | 本次同步不写入 `scripts/UPDATE_LOG.md` | `--sync --no-log` |
+| `--reset` | 清空数据表与断点并重新初始化（高危慎用） | `--reset --source ikun` |

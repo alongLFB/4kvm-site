@@ -9,7 +9,12 @@
     "start": "next start",
     "lint": "next lint",
     "db:seed": "node scripts/seed-db.mjs",
-    "db:sync": "node scripts/ingest-ikun-full.mjs --sync"
+    "db:sync": "node scripts/ingest-ikun-full.mjs --sync --source all",
+    "db:sync:core": "node scripts/ingest-ikun-full.mjs --sync --source core",
+    "db:sync:ikun": "node scripts/ingest-ikun-full.mjs --sync --source ikun",
+    "db:probe": "node scripts/ingest-ikun-full.mjs --probe",
+    "db:sources": "node scripts/ingest-ikun-full.mjs --list-sources",
+    "db:check": "node scripts/check-update.mjs"
   },
   "dependencies": {
     "artplayer": "^5.4.0",
@@ -32,7 +37,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.5.26",
+    "postcss": "^4.3.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"
   }
