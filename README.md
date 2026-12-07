@@ -16,8 +16,8 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ed?style=flat-square&logo=docker)
 ![CI/CD](https://img.shields.io/badge/GitHub%20Actions-Automated-2088FF?style=flat-square&logo=githubactions)
 
-**现代、轻量、极致性能的 4K/1080P 高清影视聚合点播、多人实时同步放映厅、全站去重在线统计与 WebRTC 语音对讲平台**  
-集成纯净全球/海外高速流媒体专线、嵌入式 SQLite 高性能检索、免登录多人实时共赏放映厅、毫秒级播放同步、Mesh 架构实时语音连麦、全双工公屏聊天、IndexedDB 多线程断点续传离线下载与实时在线人数防刷去重引擎。
+**现代、轻量、极致性能的 4K/1080P 多源高清影视聚合点播、多人实时同步放映厅、全站去重在线统计与 WebRTC 语音对讲平台**  
+集成 **11 大主流高清流媒体专线自动聚合与无缝换源**、嵌入式 SQLite 高性能检索、免登录多人实时共赏放映厅、毫秒级播放同步、Mesh 架构实时语音连麦、全双工公屏聊天、IndexedDB 多线程断点续传离线下载与实时在线人数防刷去重引擎。
 
 [🌐 访问线上站点: 4kvm.alonglfb.com](https://4kvm.alonglfb.com) · [🎪 公开放映广场](https://4kvm.alonglfb.com/hall) · [📺 多维分类片库](https://4kvm.alonglfb.com/category) · [🕒 观看历史记录](https://4kvm.alonglfb.com/history)
 
@@ -188,12 +188,20 @@
 
 ---
 
-### 13. 🌍 纯净专享：⚡ iKun 国际专线与自动化片库运维流水线
-- **⚡ iKun 国际高速专线**：部署 Cloudflare 全球 Anycast 边缘 CDN 网络，阿联酋、欧美、亚太及国内无阻秒播；
-- **纯净 m3u8 切片**：专一采用 `/from/ikm3u8/` 过滤规范，100% 杜绝跳转广告与第三方网页解析；
-- **全维度分类覆盖**：对齐官方全部分类体系（涵盖国产剧、港剧、日韩美剧、国产动漫、日本新番、爆火爽文短剧、动作科幻电影等），自动过滤敏感与低劣内容；
+### 13. 🌍 多源聚合引擎：11 大高清流媒体专线与自动化片库运维流水线
+- **📡 11 大上游高清源统一聚合（4 核心主力 + 7 标准扩展）**：
+  - 统一通过 [`scripts/sources.config.mjs`](./scripts/sources.config.mjs) 管理 **11 个 MacCMS v10 JSON 上游源**，分为 `core` 4 大主力高清源（iKun、量子、非凡、暴风）与 `standard` 7 大扩展源（1080、红牛、360、光速、极速、无尽、最大）；
+  - 按画质与稳定性设定全局优先级，**`ikun` 始终锁定 `priority = 1`（`sources[0]`）**，确保老用户历史观看进度与收藏记录 100% 无损兼容；
+- **🔗 同片多线路智能去重合并**：
+  - 结合 `vod_source_refs` 映射表、`douban_id` 与归一化片名/年份/大类，将多个上游的同一部影片自动聚合至单条记录的 `sources` 数组中，播放页原生支持一键无缝切源，**绝不产生重复卡片**；
+- **🎯 纯净 M3U8 直链自动提取**：
+  - 智能拆分 `vod_play_from` / `vod_play_url` 中的 `$$$` 多组地址，自动过滤第三方网页嵌入（share）播放器链接，仅保留 `ArtPlayer` 可直接播放的 `.m3u8` / `.mp4` 高清直链；
+- **🗂️ 跨站分类归一化与敏感内容过滤**：
+  - 自动将各资源站不同的 `type_id` 与中文分类名统一归一化到 4KVM 标准分类体系，无缝兼容前端 6 维筛选与 `GATED` 专享区保护，并自动排除低质解说与敏感噪音分类；
+- **🎛️ 环境变量动态开关**：
+  - 支持在 `.env` 中通过 `DISABLED_SOURCES=wujin,zuida` 临时停用任意上游源，无需修改代码；
 - **🚀 自动部署工作流 (`.github/workflows/deploy.yml`)**：推送代码至 `master` 分支自动触发 SSH 部署，自带自愈远程源与 IPv4 直连优化；
-- **🔄 上游片库定时同步流水线 (`.github/workflows/sync-vod.yml`)**：每天北京时间中午 12:00 全自动从 iKun 专线拉取最新更新并批量增量入库；支持在 GitHub Actions 页面手动点击 **Run workflow** 自由指定更新抓取范围。
+- **🔄 多源片库定时同步流水线 (`.github/workflows/sync-vod.yml`)**：每天北京时间中午 12:00 全自动从全部 11 个启用上游拉取过去 24 小时新片与连载追更并聚合入库，同步记录自动写入 [`scripts/UPDATE_LOG.md`](./scripts/UPDATE_LOG.md)；支持在 GitHub Actions 页面手动点击 **Run workflow** 自由指定抓取小时范围。
 
 ---
 
@@ -233,9 +241,11 @@
 │   ├── sw.js                     # PWA Service Worker 离线缓存脚本
 │   └── icons/                    # 各分辨率高清 Web App 图标
 ├── scripts/
-│   ├── check-update.mjs          # 片库更新差异检测工具
-│   ├── ingest-ikun-full.mjs      # 核心片库采集与增量同步引擎 (增量/断点/分类)
-│   ├── INGEST_GUIDE.md           # 采集引擎完整使用手册与分类 ID 对照表
+│   ├── sources.config.mjs        # 11 大上游影视源统一配置、优先级、M3U8 提取与分类归一化
+│   ├── check-update.mjs          # 全网多源按片名/ID 搜片与一键聚合补录工具
+│   ├── ingest-ikun-full.mjs      # 多源片库采集、增量追更、可用性探测与断点续传引擎
+│   ├── INGEST_GUIDE.md           # 多源采集引擎完整使用手册与命令参数一览
+│   ├── repair-entities-and-metadata.mjs # 历史数据 HTML 实体与元数据净化脚本
 │   ├── rebuild-clean-db.mjs      # 全量纯净片库一键重建脚本
 │   ├── seed-db.mjs               # 数据库校验与测试脚本
 │   ├── test-ip-locations.mjs     # 全球 IP 解析测试脚本
@@ -365,9 +375,63 @@ cp .env.example .env         # 生产部署
 - **场景 A（整类加锁）**：配置 `LOCKED_TYPES=体育`，旗下无论是 NBA (41)、足球 (40) 还是网球 (46) 全部自动加锁，无需逐个配 ID。
 - **场景 B（部分加锁）**：配置 `LOCKED_TYPES=""`，仅配置 `LOCKED_TYPE_IDS=40,41`，则普通体育项目公开，仅足球和篮球需要输入口令。
 
+#### 🌐 多源采集相关环境变量（可选）
+
+| 环境变量名 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `DISABLED_SOURCES` | *(留空，全部启用)* | 临时禁用的上游源 key（英文逗号分隔，如 `wujin,zuida`） |
+| `IKUN_API_BASE` | `https://ikunzyapi.com/api.php/provide/vod/from/ikm3u8/at/json/` | iKun 主力源 API 基地址（支持切换备用域名） |
+| `IKUN_SOURCE_NAME` | `⚡ iKun 国际专线 (1080P原画秒播)` | iKun 线路在前端播放页的展示名称 |
+| `INGEST_DELAY_MS` | `350` | 批量采集翻页请求间隔（毫秒），防止触发上游接口限流 |
+
 ---
 
-### 2. 本地开发与调试
+### 2. 🌐 多源片库同步与运维命令速查
+
+系统内置 **11 个主流高清上游源**（统一定义于 [`scripts/sources.config.mjs`](./scripts/sources.config.mjs)），支持全源增量追更、4 大主力源快速同步、上游存活探测以及按片名全网搜片一键聚合补录：
+
+#### 📋 已接入上游资源站清单（共 11 源）
+
+| 优先级 | Key | 前端线路展示名称 | 分组 | 特色说明 |
+| :---: | :--- | :--- | :---: | :--- |
+| 1 | `ikun` | ⚡ iKun 国际专线 (1080P原画秒播) | `core` | 原主力底库，始终排在 `sources[0]` 兼容历史进度 |
+| 2 | `lzi` | 🚀 量子高清专线 (M3U8) | `core` | 老牌主力源，片库大、更新快、稳定性高 |
+| 3 | `ffzy` | 🎬 非凡蓝光专线 (M3U8) | `core` | 电影/电视剧/欧美日韩收录全，更新及时 |
+| 4 | `bfzy` | 🌪️ 暴风极速专线 (M3U8) | `core` | 片库大、更新频繁，综合影视覆盖强 |
+| 5 | `1080zy` | 💎 1080优质高清专线 | `standard` | 高清画质源，优先走 JSON 接口 |
+| 6 | `hongniu` | 🔥 红牛国内专线 (M3U8) | `standard` | 更新及时，国内访问速度较好 |
+| 7 | `zy360` | 🛡️ 360高速专线 (M3U8) | `standard` | 国内节点友好，稳定补线 |
+| 8 | `guangsu` | ✨ 光速高清专线 (M3U8) | `standard` | 综合影视，支持 `gsm3u8` 直链 |
+| 9 | `jszy` | ⚡ 极速高清专线 (M3U8) | `standard` | 更新较快，多清晰度支持 |
+| 10 | `wujin` | 🌌 无尽综合专线 (M3U8) | `standard` | 片库体量大，社区常用 |
+| 11 | `zuida` | 📦 最大资源专线 (M3U8) | `standard` | 综合资源站，涵盖体育与热门影视 |
+
+#### ⚡ 常用同步与搜片命令
+
+```bash
+# 1. 日常增量同步（过去 24 小时，全部 11 源自动聚合）
+npm run db:sync
+
+# 2. 快速同步 4 大主力高清源（iKun + 量子 + 非凡 + 暴风）
+npm run db:sync:core
+
+# 3. 仅同步 iKun 单源（过去 24 小时）
+npm run db:sync:ikun
+
+# 4. 检测 11 个上游存活、延迟与 M3U8 直链状态 / 查看已配置源清单
+npm run db:probe
+npm run db:sources
+
+# 5. 随时按片名全网搜片并一键聚合入库（支持 --year / --area 区分同名不同版本）
+node scripts/check-update.mjs 我们的蓝调 --year 2022 --sync
+node scripts/check-update.mjs 我们的蓝调 --year 2026 --area 台湾 --sync
+```
+
+> 更多进阶参数（自定义 `--hours`、`--source lzi,ffzy`、`--merge-only` 仅补线、`--resume` 断点续传等）请参阅完整文档：[`scripts/INGEST_GUIDE.md`](./scripts/INGEST_GUIDE.md)。
+
+---
+
+### 3. 本地开发与调试
 
 ```bash
 # 1. 安装项目依赖
@@ -384,7 +448,7 @@ npm run dev
 
 ---
 
-### 3. Docker 生产部署
+### 4. Docker 生产部署
 
 项目已深度配置多阶段构建 `Dockerfile` 与 `compose.yaml`，内置健康检查、IPv4 直连优化与数据卷持久化：
 
