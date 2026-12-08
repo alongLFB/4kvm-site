@@ -1611,7 +1611,15 @@ function CompletedTaskItem({
 }
 
 export function GlobalDownloadCenter() {
-  const { currentOfflineVideo, closeOfflinePlayer, exportVideo } = useDownloadManager();
+  const {
+    currentOfflineVideo,
+    closeOfflinePlayer,
+    exportVideo,
+    pendingShareExport,
+    confirmPendingShareExport,
+    fallbackPendingDirectDownload,
+    dismissPendingShareExport,
+  } = useDownloadManager();
 
   return (
     <>
@@ -1625,6 +1633,66 @@ export function GlobalDownloadCenter() {
         videoUrl={currentOfflineVideo?.blobUrl || ""}
         onExport={currentOfflineVideo?.taskId ? () => exportVideo(currentOfflineVideo.taskId) : undefined}
       />
+
+      {/* 手机 / iOS PWA 导出就绪确认弹窗（保证 0ms 同步点击唤起系统相册/文件分享面板） */}
+      {pendingShareExport && (
+        <div
+          className="fixed inset-0 z-[100001] bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={dismissPendingShareExport}
+        >
+          <div
+            className="bg-[#0c101c]/95 border border-emerald-500/30 rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-[0_0_60px_rgba(0,0,0,0.9)] space-y-4 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(16,185,129,0.25)]">
+              <ArrowDownToLine className="w-6 h-6" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h4 className="font-display text-base font-bold text-white">
+                视频已准备就绪
+              </h4>
+              <p className="text-xs text-gray-300 font-medium break-all line-clamp-2">
+                {pendingShareExport.title}
+              </p>
+              <p className="text-[11px] text-gray-400 font-mono">
+                共 {pendingShareExport.files.length} 个文件 · {formatBytes(pendingShareExport.totalSize)}
+              </p>
+              <p className="text-[11px] text-emerald-300/90 leading-relaxed pt-1">
+                点击下方按钮调起手机系统分享面板，选择「存储视频」即可存入相册，或选择「存储到&quot;文件&quot;」。
+              </p>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={confirmPendingShareExport}
+                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-dark-950 font-display font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95 shadow-[0_4px_20px_rgba(16,185,129,0.35)] cursor-pointer"
+              >
+                <ArrowDownToLine className="w-4 h-4" />
+                <span>保存到手机相册 / 文件</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fallbackPendingDirectDownload}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-gray-200 font-semibold text-xs transition active:scale-95 cursor-pointer border border-white/10"
+                >
+                  直接下载文件
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissPendingShareExport}
+                  className="py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-white font-medium text-xs transition cursor-pointer"
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

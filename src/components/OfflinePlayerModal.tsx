@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import Artplayer from "artplayer";
 import Hls from "hls.js";
+import { attachOfflineMsePlayer } from "@/lib/offline-mse-player";
+import { downloadManager } from "@/lib/download-manager";
 import {
   X,
   Play,
@@ -38,6 +40,9 @@ function OfflinePlayerModalInner({
 }: OfflinePlayerModalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<Artplayer | null>(null);
+  const [activeUrl, setActiveUrl] = useState<string>(videoUrl);
+  const triedUrlsRef = useRef<Set<string>>(new Set());
+  const ownedBlobUrlsRef = useRef<string[]>([]);
   const [calibrating, setCalibrating] = useState(false);
   const [lastCalibratedTime, setLastCalibratedTime] = useState<number | null>(null);
   const [playbackError, setPlaybackError] = useState<{
@@ -45,6 +50,24 @@ function OfflinePlayerModalInner({
     message: string;
     detail?: string;
   } | null>(null);
+
+  // 当外部传入新视频时重置播放源与降级记录
+  useEffect(() => {
+    setActiveUrl(videoUrl);
+    triedUrlsRef.current = new Set(videoUrl ? [videoUrl] : []);
+  }, [videoUrl, taskId]);
+
+  // 组件卸载时释放内部降级生成的 blob URL
+  useEffect(() => {
+    return () => {
+      for (const u of ownedBlobUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(u);
+        } catch {}
+      }
+      ownedBlobUrlsRef.current = [];
+    };
+  }, []);
 
   // 防卡顿校准器内部追踪变量
   const watchdogTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -148,7 +171,31 @@ function OfflinePlayerModalInner({
 
   // 初始化专业播放器及挂载防卡顿监听器
   useEffect(() => {
-    if (!isOpen || !videoUrl || !containerRef.current) return;
+    if (!isOpen || !activeUrl || !containerRef.current) return;
+
+    let cancelled = false;
+    let fallbackTriggered = false;
+
+    const trySwitchFallback = async (failedUrl: string): Promise<boolean> => {
+      if (cancelled || fallbackTriggered || !taskId) return false;
+      fallbackTriggered = true;
+      try {
+        const nextUrl = await downloadManager.getFallbackOfflinePlaybackUrl(taskId, failedUrl);
+        if (!cancelled && nextUrl && !triedUrlsRef.current.has(nextUrl)) {
+          console.warn(`[OfflinePlayer] 主引擎播放受限 (${failedUrl})，自动切换备用引擎:`, nextUrl);
+          triedUrlsRef.current.add(nextUrl);
+          if (nextUrl.startsWith("blob:")) {
+            ownedBlobUrlsRef.current.push(nextUrl);
+          }
+          setActiveUrl(nextUrl);
+          return true;
+        }
+      } catch (fbErr) {
+        console.warn("[OfflinePlayer] 获取备用播放源失败:", fbErr);
+      }
+      fallbackTriggered = false;
+      return false;
+    };
 
     // 重置状态
     setPlaybackError(null);
@@ -159,11 +206,14 @@ function OfflinePlayerModalInner({
     if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
     if (secondaryTimerRef.current) clearTimeout(secondaryTimerRef.current);
 
+    const isMseOffline = activeUrl.startsWith("mse-offline://");
+
     let art: Artplayer;
     try {
       art = new Artplayer({
         container: containerRef.current,
-        url: videoUrl,
+        url: activeUrl,
+        type: isMseOffline ? "mse-offline" : "",
         volume: 0.85,
         autoplay: true,
         pip: true,
@@ -195,6 +245,18 @@ function OfflinePlayerModalInner({
           "x5-playsinline": "true",
         } as any,
       customType: {
+        "mse-offline": function (video: HTMLMediaElement, url: string, artInstance: Artplayer) {
+          const encodedId = url.replace(/^mse-offline:\/\//, "");
+          const decodedTaskId = decodeURIComponent(encodedId);
+          const handle = attachOfflineMsePlayer(
+            video as HTMLVideoElement,
+            decodedTaskId,
+            () => {
+              void trySwitchFallback(url);
+            }
+          );
+          artInstance.on("destroy", () => handle.destroy());
+        },
         m3u8: function (video: HTMLMediaElement, url: string, artInstance: Artplayer) {
           if (Hls.isSupported()) {
             if ((artInstance as any).hls) ((artInstance as any).hls as any).destroy();
@@ -333,11 +395,15 @@ function OfflinePlayerModalInner({
       }
     });
 
-    // 监听视频底层严重错误：立即清除看门狗，停止重试，展示友好错误指引
-    const onVideoError = () => {
+    // 监听视频底层严重错误：先尝试无感切换备用引擎（MSE / SW Range / Blob），全部失败后再展示友好错误指引
+    const onVideoError = async () => {
+      if (cancelled) return;
       if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
       if (secondaryTimerRef.current) clearTimeout(secondaryTimerRef.current);
       isCalibratingRef.current = false;
+
+      const switched = await trySwitchFallback(activeUrl);
+      if (switched || cancelled) return;
 
       const mediaErr = vid?.error;
       console.error("[OfflinePlayer] 视频底层解码/播放错误:", mediaErr);
@@ -374,6 +440,7 @@ function OfflinePlayerModalInner({
     art.on("error", onVideoError);
 
     return () => {
+      cancelled = true;
       if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
       if (secondaryTimerRef.current) clearTimeout(secondaryTimerRef.current);
       if (vid && rVFCCallbackIdRef.current !== null && "cancelVideoFrameCallback" in vid) {
@@ -392,7 +459,7 @@ function OfflinePlayerModalInner({
       } catch (e) {}
       artRef.current = null;
     };
-  }, [isOpen, videoUrl, performCalibration]);
+  }, [isOpen, activeUrl, taskId, performCalibration]);
 
   if (!isOpen || !videoUrl) return null;
 

@@ -1,6 +1,7 @@
 // @ts-ignore
 import muxjs from "mux.js";
 import { smartFetch, parseM3U8, patchMp4InitSegment } from "./m3u8-downloader";
+import { isOfflineMseSupported } from "./offline-mse-player";
 import {
   saveTask,
   getTask,
@@ -26,6 +27,44 @@ import {
 } from "./download-store";
 
 export type DownloadListener = (tasks: DownloadTaskRecord[]) => void;
+
+export interface PendingShareExport {
+  files: File[];
+  title: string;
+  totalSize: number;
+  fallbackTaskIds: string[];
+}
+
+export type ExportVideoResult =
+  | { status: "exported" }
+  | { status: "cancelled" }
+  | { status: "needs_share_gesture"; payload: PendingShareExport };
+
+export interface BatchExportResult {
+  exported: number;
+  failed: number;
+  cancelled: boolean;
+  method: "directory" | "sequential" | "share";
+  pendingShare?: PendingShareExport;
+  notice?: string;
+}
+
+function detectPlatform() {
+  if (typeof navigator === "undefined") {
+    return { isIOS: false, isAndroid: false, isMobile: false, isStandalonePwa: false };
+  }
+  const ua = navigator.userAgent || "";
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+  const isStandalonePwa =
+    typeof window !== "undefined" &&
+    (window.matchMedia?.("(display-mode: standalone)").matches ||
+      (navigator as any).standalone === true);
+  return { isIOS, isAndroid, isMobile, isStandalonePwa };
+}
 
 class DownloadManager {
   private tasks: Map<string, DownloadTaskRecord> = new Map();
@@ -816,12 +855,40 @@ class DownloadManager {
   }
 
   /**
+   * 兜底触发本地直接下载（用于用户从“导出就绪弹窗”手动选择直接下载文件）
+   */
+  public async forceDirectDownload(taskId: string): Promise<void> {
+    const meta = await getCompletedVideoMeta(taskId);
+    if (!meta) {
+      throw new Error("本地未找到已完成的视频文件");
+    }
+    const rawFilename = meta.filename || "video.mp4";
+    const filename = rawFilename.replace(/[/\\?%*:|"<>]/g, "_").trim() || "video.mp4";
+    const { isIOS } = detectPlatform();
+
+    if (isIOS && (await this.canUseSwOfflineMedia())) {
+      const isTs = meta.mimeType === "video/mp2t" || filename.toLowerCase().endsWith(".ts");
+      const streamFilename = isTs ? "video.ts" : "video.mp4";
+      const downloadUrl = `/offline-media/${encodeURIComponent(taskId)}/${streamFilename}?download=1&filename=${encodeURIComponent(filename)}`;
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+
+    await this.triggerBlobDownload(taskId, filename);
+  }
+
+  /**
    * Export the completed video to user's device Downloads folder or iOS Photos/Files
    */
   public async exportVideo(
     taskId: string,
     options?: { skipShare?: boolean }
-  ): Promise<void> {
+  ): Promise<ExportVideoResult> {
     const meta = await getCompletedVideoMeta(taskId);
     if (!meta) {
       throw new Error("本地未找到已完成的视频文件");
@@ -831,9 +898,7 @@ class DownloadManager {
     const filename = rawFilename.replace(/[/\\?%*:|"<>]/g, "_").trim() || "video.mp4";
     const mime = meta.mimeType || "video/mp4";
 
-    const isMobile =
-      typeof navigator !== "undefined" &&
-      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const { isIOS, isAndroid, isMobile } = detectPlatform();
 
     // 1. 桌面端：完全走本地零网络方案，绝不经由 SW /offline-media/（规避 Chromium <a download> 绕过 SW 导致 404）
     if (!isMobile) {
@@ -846,27 +911,38 @@ class DownloadManager {
         (meta.size || 0) > HUGE_FILE_THRESHOLD
       ) {
         const res = await this.streamExportWithFilePicker(taskId, filename, mime, meta.chunkCount);
-        if (res === "saved" || res === "aborted") {
-          return;
-        }
+        if (res === "saved") return { status: "exported" };
+        if (res === "aborted") return { status: "cancelled" };
       }
 
       try {
         await this.triggerBlobDownload(taskId, filename);
-        return;
+        return { status: "exported" };
       } catch (blobErr) {
         if (!options?.skipShare && meta.isChunked && meta.chunkCount && meta.chunkCount > 0) {
           const res = await this.streamExportWithFilePicker(taskId, filename, mime, meta.chunkCount);
-          if (res === "saved" || res === "aborted") {
-            return;
-          }
+          if (res === "saved") return { status: "exported" };
+          if (res === "aborted") return { status: "cancelled" };
         }
         throw blobErr;
       }
     }
 
-    // 2. 移动端：中小体积（<= 400MB）优先尝试原生系统分享 (可直接存储至 iOS 相册或“文件”App)
-    const MOBILE_SHARE_MAX_BYTES = 400 * 1024 * 1024;
+    // 2. Android（含 Android Chrome PWA）：优先本地 Blob 一键直存 Download/ 目录，不经 SW / 网络，彻底规避 DownloadManager 404
+    if (isAndroid && !isIOS) {
+      try {
+        await this.triggerBlobDownload(taskId, filename);
+        return { status: "exported" };
+      } catch (androidBlobErr) {
+        console.warn("[DownloadManager] Android Blob 下载受限，尝试系统分享面板:", androidBlobErr);
+      }
+    }
+
+    // 3. iOS / iPadOS（含主屏幕 Standalone PWA）及 Android 兜底：
+    //    iOS Standalone PWA 中 <a download> 与 SW attachment 下载基本无效，唯一可靠途径是 navigator.share({ files })。
+    //    由于异步读取 IndexedDB 容易耗尽 iOS 瞬态点击手势导致 NotAllowedError，遇到手势过期时返回 needs_share_gesture，
+    //    由 UI 弹出“点击立即保存到相册/文件”确认按钮，在 0ms 同步点击回调内 100% 成功唤起原生分享面板！
+    const MOBILE_SHARE_MAX_BYTES = 1.5 * 1024 * 1024 * 1024; // 1.5 GB（覆盖绝大多数 1080P 单集）
     if (
       !options?.skipShare &&
       (meta.size || 0) <= MOBILE_SHARE_MAX_BYTES &&
@@ -874,29 +950,43 @@ class DownloadManager {
       typeof (navigator as any).share === "function" &&
       typeof (navigator as any).canShare === "function"
     ) {
-      try {
-        const record = await getCompletedVideo(taskId);
-        if (record && record.blob) {
-          const file = new File([record.blob], filename, { type: mime });
-          if ((navigator as any).canShare({ files: [file] })) {
+      const record = await getCompletedVideo(taskId);
+      if (record && record.blob) {
+        const file = new File([record.blob], filename, { type: mime });
+        let canShareFile = false;
+        try {
+          canShareFile = Boolean((navigator as any).canShare({ files: [file] }));
+        } catch {}
+
+        if (canShareFile) {
+          try {
             await (navigator as any).share({
               files: [file],
               title: filename,
-              text: `4KVM 离线视频: ${filename}`,
             });
-            return;
+            return { status: "exported" };
+          } catch (shareErr: any) {
+            if (shareErr?.name === "AbortError") {
+              return { status: "cancelled" };
+            }
+            // iOS / Android 读取 IndexedDB 耗时后触发 NotAllowedError（用户手势过期）
+            // 返回已准备好的 File，交由 UI 按钮同步唤起 navigator.share
+            console.warn("[DownloadManager] 首次 Web Share 手势过期，转由就绪按钮同步唤起:", shareErr);
+            return {
+              status: "needs_share_gesture",
+              payload: {
+                files: [file],
+                title: filename,
+                totalSize: file.size || meta.size || 0,
+                fallbackTaskIds: [taskId],
+              },
+            };
           }
         }
-      } catch (shareErr: any) {
-        if (shareErr?.name === "AbortError") {
-          return; // 用户主动取消
-        }
-        console.warn("[DownloadManager] Web Share 导出异常，平滑降级至流式附件下载:", shareErr);
       }
     }
 
-    // 3. 移动端大文件：探测确认 SW 已就绪支持 /offline-media/ 后，走 SW 流式附件下载
-    // 注意：此处刻意不设置 a.download 属性，避免 Chromium 下载器绕过 SW；改由 SW 返回 Content-Disposition: attachment
+    // 4. 兜底：若 SW 支持 /offline-media/ 则尝试流式附件下载，否则退回 Blob 下载
     if (await this.canUseSwOfflineMedia()) {
       const isTs = meta.mimeType === "video/mp2t" || filename.toLowerCase().endsWith(".ts");
       const streamFilename = isTs ? "video.ts" : "video.mp4";
@@ -908,34 +998,28 @@ class DownloadManager {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      return;
+      return { status: "exported" };
     }
 
-    // 4. 最终兜底：标准本地 Blob 下载
     await this.triggerBlobDownload(taskId, filename);
+    return { status: "exported" };
   }
 
   /**
    * 批量导出同一剧集的多集视频到本地：
    * - 桌面 Chrome/Edge：使用 showDirectoryPicker 一次选择目标文件夹，按 8MB 逐块流式落盘（零弹窗骚扰、恒定 8MB 内存）
-   * - Firefox / Safari / 移动端：按序逐集触发本地下载（带间隔防丢包）
+   * - iOS / iPadOS PWA：体积在 1.2GB 内时打包多集 File[] 交由原生多文件分享面板一键存入相册/文件
+   * - Android / Firefox / Safari：按序逐集触发本地下载（带间隔防丢包）
    */
   public async exportVideosBatch(
     taskIds: string[],
     onProgress?: (info: { current: number; total: number; taskId: string }) => void
-  ): Promise<{
-    exported: number;
-    failed: number;
-    cancelled: boolean;
-    method: "directory" | "sequential";
-  }> {
+  ): Promise<BatchExportResult> {
     if (!taskIds || taskIds.length === 0) {
       return { exported: 0, failed: 0, cancelled: false, method: "sequential" };
     }
 
-    const isMobile =
-      typeof navigator !== "undefined" &&
-      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const { isIOS, isMobile } = detectPlatform();
 
     // 1. 桌面端支持 File System Access API 目录选择时：一次选定目录，整季逐块流式写入磁盘
     if (
@@ -1011,7 +1095,76 @@ class DownloadManager {
       }
     }
 
-    // 2. 降级方案（Firefox / Safari / 移动端）：按剧集顺序间隔触发下载
+    // 2. iOS / iPadOS（含主屏幕 PWA）：多文件原生系统分享（单次总大小 <= 1.2GB）
+    if (
+      isIOS &&
+      typeof navigator !== "undefined" &&
+      typeof (navigator as any).share === "function" &&
+      typeof (navigator as any).canShare === "function"
+    ) {
+      let totalEstimatedBytes = 0;
+      for (const taskId of taskIds) {
+        const m = await getCompletedVideoMeta(taskId);
+        totalEstimatedBytes += m?.size || 0;
+      }
+
+      const IOS_BATCH_MAX_BYTES = 1.2 * 1024 * 1024 * 1024;
+      if (totalEstimatedBytes > IOS_BATCH_MAX_BYTES) {
+        const gb = (totalEstimatedBytes / (1024 * 1024 * 1024)).toFixed(1);
+        return {
+          exported: 0,
+          failed: 0,
+          cancelled: true,
+          method: "share",
+          notice: `当前共 ${taskIds.length} 集（约 ${gb} GB），超过 iOS 单次系统分享内存限制。请点击剧集卡片展开列表，逐集点击右侧导出按钮保存到手机相册/文件。`,
+        };
+      }
+
+      const files: File[] = [];
+      let failed = 0;
+      for (let i = 0; i < taskIds.length; i++) {
+        const taskId = taskIds[i];
+        onProgress?.({ current: i + 1, total: taskIds.length, taskId });
+        try {
+          const rec = await getCompletedVideo(taskId);
+          if (rec && rec.blob) {
+            const rawName = rec.filename || `video_${i + 1}.mp4`;
+            const safeName = rawName.replace(/[/\\?%*:|"<>]/g, "_").trim() || `video_${i + 1}.mp4`;
+            files.push(new File([rec.blob], safeName, { type: rec.mimeType || "video/mp4" }));
+          } else {
+            failed++;
+          }
+        } catch {
+          failed++;
+        }
+      }
+
+      if (files.length === 0) {
+        return { exported: 0, failed: taskIds.length, cancelled: false, method: "share" };
+      }
+
+      let canShareAll = false;
+      try {
+        canShareAll = Boolean((navigator as any).canShare({ files }));
+      } catch {}
+
+      if (canShareAll) {
+        return {
+          exported: files.length,
+          failed,
+          cancelled: false,
+          method: "share",
+          pendingShare: {
+            files,
+            title: `${files[0].name.replace(/\.\w+$/, "")} 等 ${files.length} 集`,
+            totalSize: files.reduce((s, f) => s + f.size, 0),
+            fallbackTaskIds: taskIds,
+          },
+        };
+      }
+    }
+
+    // 3. 降级方案（Android / Firefox / Safari）：按剧集顺序间隔触发本地下载
     let exported = 0;
     let failed = 0;
     for (let i = 0; i < taskIds.length; i++) {
@@ -1025,7 +1178,7 @@ class DownloadManager {
         failed++;
       }
       if (i < taskIds.length - 1) {
-        await new Promise((r) => setTimeout(r, 700));
+        await new Promise((r) => setTimeout(r, 800));
       }
     }
 
@@ -1034,9 +1187,9 @@ class DownloadManager {
 
   /**
    * Retrieve URL for in-app offline video playback.
-   * Prefers Service Worker virtual stream endpoint (/offline-media/:taskId/video.mp4 or playlist.m3u8),
-   * providing native HTTP 206 Partial Content (Range Requests) essential for iOS AVPlayer.
-   * Uses getCompletedVideoMeta to prevent loading gigabytes of chunks into main-thread RAM.
+   * - Mobile PWA (iOS 17.1+ ManagedMediaSource / Android MediaSource) + chunked fMP4:
+   *   prefers `mse-offline://<taskId>` direct IndexedDB -> MSE streaming (zero SW dependency, zero OOM, native fMP4 decode on iOS!).
+   * - Otherwise falls back to Service Worker virtual stream (/offline-media/...) with 2MB Range capping, or direct Blob URL.
    */
   public async getOfflinePlaybackUrl(taskId: string): Promise<string> {
     const meta = await getCompletedVideoMeta(taskId);
@@ -1044,18 +1197,78 @@ class DownloadManager {
       throw new Error("本地未找到可离线播放的视频");
     }
 
+    const isTs = meta.mimeType === "video/mp2t" || meta.filename.endsWith(".ts");
+    const { isMobile, isIOS, isStandalonePwa } = detectPlatform();
+
+    // 1. 移动端 / iOS / PWA 播放分块 fMP4 时，优先使用直连 IndexedDB 的 MSE / ManagedMediaSource 引擎
+    //    彻底绕开 iOS PWA 下 AVPlayer 绕过 SW 与 raw fMP4 MEDIA_ERR_DECODE 问题
+    if (
+      !isTs &&
+      meta.isChunked &&
+      meta.chunkCount &&
+      meta.chunkCount > 0 &&
+      (isMobile || isIOS || isStandalonePwa) &&
+      isOfflineMseSupported()
+    ) {
+      return `mse-offline://${encodeURIComponent(taskId)}`;
+    }
+
+    // 2. Service Worker 虚拟流媒体路由（已修复 2MB 开放式 Range 限流，不 OOM）
     if (await this.canUseSwOfflineMedia()) {
-      const isTs = meta.mimeType === "video/mp2t" || meta.filename.endsWith(".ts");
       const streamFilename = isTs ? "playlist.m3u8" : "video.mp4";
       return `/offline-media/${encodeURIComponent(taskId)}/${streamFilename}`;
     }
 
-    // 仅当没有 Service Worker 控制时，才作为备选组装 Blob (桌面端/无 SW 环境)
+    // 3. 桌面端无 SW 时也可优先走 MSE（分块 MP4），避免一次把大文件组装成 Blob
+    if (!isTs && meta.isChunked && meta.chunkCount && meta.chunkCount > 0 && isOfflineMseSupported()) {
+      return `mse-offline://${encodeURIComponent(taskId)}`;
+    }
+
+    // 4. 最终兜底：组装本地 Blob URL
     const record = await getCompletedVideo(taskId);
     if (!record || !record.blob) {
       throw new Error("本地未找到可离线播放的视频数据");
     }
     return URL.createObjectURL(record.blob);
+  }
+
+  /**
+   * 当当前离线播放源失败时，按优先级提供备用播放源（实现自动无感降级）
+   * 降级链路: mse-offline:// -> /offline-media/ (SW 2MB Range) -> blob:
+   */
+  public async getFallbackOfflinePlaybackUrl(
+    taskId: string,
+    failedUrl: string
+  ): Promise<string | null> {
+    const meta = await getCompletedVideoMeta(taskId);
+    if (!meta) return null;
+
+    const isTs = meta.mimeType === "video/mp2t" || meta.filename.endsWith(".ts");
+
+    if (failedUrl.startsWith("mse-offline://")) {
+      if (await this.canUseSwOfflineMedia()) {
+        const streamFilename = isTs ? "playlist.m3u8" : "video.mp4";
+        return `/offline-media/${encodeURIComponent(taskId)}/${streamFilename}`;
+      }
+      const record = await getCompletedVideo(taskId);
+      if (record?.blob) {
+        return URL.createObjectURL(record.blob);
+      }
+      return null;
+    }
+
+    if (failedUrl.startsWith("/offline-media/")) {
+      if (!isTs && meta.isChunked && meta.chunkCount && meta.chunkCount > 0 && isOfflineMseSupported()) {
+        return `mse-offline://${encodeURIComponent(taskId)}`;
+      }
+      const record = await getCompletedVideo(taskId);
+      if (record?.blob) {
+        return URL.createObjectURL(record.blob);
+      }
+      return null;
+    }
+
+    return null;
   }
 }
 

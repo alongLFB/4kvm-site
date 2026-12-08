@@ -37,13 +37,14 @@ export function PwaRegister() {
   };
 
   useEffect(() => {
-    // 1. 注册 Service Worker
+    // 1. 注册 Service Worker（禁用 HTTP 缓存并主动检查更新，确保手机 PWA 及时升级到最新离线引擎）
     if ("serviceWorker" in navigator) {
       const registerSW = () => {
         navigator.serviceWorker
-          .register("/sw.js")
+          .register("/sw.js", { updateViaCache: "none" })
           .then((reg) => {
             console.log("PWA ServiceWorker registered with scope:", reg.scope);
+            reg.update().catch(() => {});
           })
           .catch((err) => {
             console.error("PWA ServiceWorker registration failed:", err);

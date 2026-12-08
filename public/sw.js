@@ -1,4 +1,4 @@
-const CACHE_NAME = '4kvm-pwa-v6';
+const CACHE_NAME = '4kvm-pwa-v7';
 const PRECACHE_URLS = [
   '/',
   '/manifest.json',
@@ -12,12 +12,41 @@ const PRECACHE_URLS = [
 const OFFLINE_DB_NAME = '4kvm_pwa_downloads_v1';
 const OFFLINE_DB_VERSION = 2;
 
+let swDbPromise = null;
+
 function openDownloadsDB() {
-  return new Promise((resolve, reject) => {
+  if (swDbPromise) return swDbPromise;
+  swDbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => {
+        swDbPromise = null;
+      };
+      db.onversionchange = () => {
+        try { db.close(); } catch {}
+        swDbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      swDbPromise = null;
+      reject(req.error);
+    };
   });
+  return swDbPromise;
+}
+
+async function runWithDb(fn) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const db = await openDownloadsDB();
+      return await fn(db);
+    } catch (err) {
+      swDbPromise = null;
+      if (attempt === 1) throw err;
+    }
+  }
 }
 
 function getStoredVideoMeta(db, taskId) {
@@ -113,6 +142,7 @@ async function handleOfflineMedia(event, url) {
   const taskId = decodeURIComponent(match[1]);
   const filename = match[2];
   const isDownload = url.searchParams.has('download');
+  const isHead = event.request.method === 'HEAD';
 
   let db;
   try {
@@ -121,7 +151,12 @@ async function handleOfflineMedia(event, url) {
     return new Response('IndexedDB open error: ' + (err ? err.message : 'Unknown'), { status: 500 });
   }
 
-  const meta = await getStoredVideoMeta(db, taskId);
+  let meta;
+  try {
+    meta = await runWithDb((conn) => getStoredVideoMeta(conn, taskId));
+  } catch (err) {
+    return new Response('IndexedDB read error: ' + (err ? err.message : 'Unknown'), { status: 500 });
+  }
   if (!meta) {
     return new Response('Offline video not found in storage', { status: 404 });
   }
@@ -206,25 +241,28 @@ async function handleOfflineMedia(event, url) {
         const isTs = meta.mimeType === 'video/mp2t' || downloadName.toLowerCase().endsWith('.ts');
         headers['Content-Disposition'] = buildAttachmentHeader(downloadName, isTs);
       }
-      try { db.close(); } catch {}
-      return new Response(meta.blob, { status: 200, headers });
+      return new Response(isHead ? null : meta.blob, { status: 200, headers });
     }
 
     const rangeMatch = rangeHeader.match(/bytes=(\d+)-(\d*)/);
     if (!rangeMatch) return new Response('Malformed Range Header', { status: 400 });
 
     const start = parseInt(rangeMatch[1], 10);
-    const end = rangeMatch[2] ? parseInt(rangeMatch[2], 10) : totalSize - 1;
-    if (isNaN(start) || start >= totalSize || end < start) {
+    const MAX_OPEN_RANGE_BYTES = 2 * 1024 * 1024;
+    const MAX_BOUNDED_RANGE_BYTES = 8 * 1024 * 1024;
+    const rawEnd = rangeMatch[2]
+      ? Math.min(parseInt(rangeMatch[2], 10), start + MAX_BOUNDED_RANGE_BYTES - 1)
+      : Math.min(totalSize - 1, start + MAX_OPEN_RANGE_BYTES - 1);
+    if (isNaN(start) || start >= totalSize || rawEnd < start) {
       return new Response('Range Not Satisfiable', {
         status: 416,
         headers: { 'Content-Range': `bytes */${totalSize}` },
       });
     }
 
-    const boundedEnd = Math.min(end, totalSize - 1);
+    const boundedEnd = Math.min(rawEnd, totalSize - 1);
     const sliced = meta.blob.slice(start, boundedEnd + 1);
-    return new Response(sliced, {
+    return new Response(isHead ? null : sliced, {
       status: 206,
       statusText: 'Partial Content',
       headers: {
@@ -239,7 +277,7 @@ async function handleOfflineMedia(event, url) {
   }
 
   // 现代化分块架构：按需读取切片，彻底根除手机端 OOM 白屏崩溃
-  const chunkOffsets = await getChunkOffsets(db, taskId, meta);
+  const chunkOffsets = await runWithDb((conn) => getChunkOffsets(conn, taskId, meta));
   if (!chunkOffsets || chunkOffsets.length === 0) {
     return new Response('No video chunks available in storage', { status: 404 });
   }
@@ -261,6 +299,10 @@ async function handleOfflineMedia(event, url) {
       downloadHeaders['Content-Disposition'] = buildAttachmentHeader(downloadName, isTs);
     }
 
+    if (isHead) {
+      return new Response(null, { status: 200, headers: downloadHeaders });
+    }
+
     // 通过 event.waitUntil 延长 Service Worker 生命周期，避免大文件流式导出中途被浏览器回收
     let resolveStreamDone;
     const streamDone = new Promise((resolve) => {
@@ -271,7 +313,6 @@ async function handleOfflineMedia(event, url) {
     }
 
     const finishStream = () => {
-      try { db.close(); } catch {}
       if (resolveStreamDone) {
         resolveStreamDone();
         resolveStreamDone = null;
@@ -285,7 +326,7 @@ async function handleOfflineMedia(event, url) {
         try {
           while (currentIdx < chunkOffsets.length) {
             const info = chunkOffsets[currentIdx++];
-            const data = await getStoredChunkByIndex(db, taskId, info.index);
+            const data = await runWithDb((conn) => getStoredChunkByIndex(conn, taskId, info.index));
             if (data) {
               const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
               controller.enqueue(bytes);
@@ -308,25 +349,29 @@ async function handleOfflineMedia(event, url) {
   }
 
   // 3.2 播放器 Range 局部请求 (iOS AVPlayer / Artplayer 视频解码 seek)
+  // 关键修复：开放式 Range: bytes=X- 必须截断单次返回上限（2MB），严禁一次将整集 800MB~1GB 全部读进 SW 内存导致手机 OOM 崩溃！
   const rangeMatch = rangeHeader.match(/bytes=(\d+)-(\d*)/);
   if (!rangeMatch) {
     return new Response('Malformed Range Header', { status: 400 });
   }
 
   const start = parseInt(rangeMatch[1], 10);
-  const end = rangeMatch[2] ? parseInt(rangeMatch[2], 10) : computedTotal - 1;
+  const MAX_OPEN_RANGE_BYTES = 2 * 1024 * 1024;    // bytes=X- 单次最大 2MB，秒开且绝不 OOM
+  const MAX_BOUNDED_RANGE_BYTES = 8 * 1024 * 1024; // bytes=X-Y 单次最大 8MB
+  const requestedEnd = rangeMatch[2]
+    ? Math.min(parseInt(rangeMatch[2], 10), start + MAX_BOUNDED_RANGE_BYTES - 1)
+    : Math.min(computedTotal - 1, start + MAX_OPEN_RANGE_BYTES - 1);
 
-  if (isNaN(start) || start >= computedTotal || end < start) {
+  if (isNaN(start) || start >= computedTotal || requestedEnd < start) {
     return new Response('Range Not Satisfiable', {
       status: 416,
       headers: { 'Content-Range': `bytes */${computedTotal}` },
     });
   }
 
-  const boundedEnd = Math.min(end, computedTotal - 1);
-  const chunkLength = boundedEnd - start + 1;
+  const boundedEnd = Math.min(requestedEnd, computedTotal - 1);
 
-  // 准确定位相交的分块 (通常仅命中 1 个分块，跨边界时至多命中 2 个分块)
+  // 准确定位相交的分块 (因单次截断至 2MB，通常仅命中 1 个 8MB 分块，跨边界最多 2 个分块)
   const overlapping = chunkOffsets.filter(
     (c) => c.start <= boundedEnd && c.end >= start
   );
@@ -335,27 +380,50 @@ async function handleOfflineMedia(event, url) {
     return new Response('Range out of bounds', { status: 416 });
   }
 
+  if (isHead) {
+    return new Response(null, {
+      status: 206,
+      statusText: 'Partial Content',
+      headers: {
+        'Content-Type': meta.mimeType || 'video/mp4',
+        'Content-Range': `bytes ${start}-${boundedEnd}/${computedTotal}`,
+        'Content-Length': `${boundedEnd - start + 1}`,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+  }
+
   const slices = [];
   for (const chunkInfo of overlapping) {
-    const chunkData = await getStoredChunkByIndex(db, taskId, chunkInfo.index);
-    if (!chunkData) continue;
+    const rawChunk = await runWithDb((conn) => getStoredChunkByIndex(conn, taskId, chunkInfo.index));
+    if (!rawChunk) continue;
 
+    const chunkBytes = rawChunk instanceof Uint8Array ? rawChunk : new Uint8Array(rawChunk);
     const chunkStart = chunkInfo.start;
     const sliceStart = Math.max(0, start - chunkStart);
-    const sliceEnd = Math.min(chunkInfo.size, boundedEnd - chunkStart + 1);
+    const sliceEnd = Math.min(chunkBytes.byteLength, boundedEnd - chunkStart + 1);
 
-    slices.push(chunkData.subarray(sliceStart, sliceEnd));
+    if (sliceEnd > sliceStart) {
+      slices.push(chunkBytes.subarray(sliceStart, sliceEnd));
+    }
   }
 
   const slicedBlob = new Blob(slices, { type: meta.mimeType || 'video/mp4' });
+  const actualLength = slicedBlob.size;
+  if (actualLength === 0) {
+    return new Response('Chunk data missing', { status: 404 });
+  }
+  const actualEnd = start + actualLength - 1;
 
   return new Response(slicedBlob, {
     status: 206,
     statusText: 'Partial Content',
     headers: {
       'Content-Type': meta.mimeType || 'video/mp4',
-      'Content-Range': `bytes ${start}-${boundedEnd}/${computedTotal}`,
-      'Content-Length': `${chunkLength}`,
+      'Content-Range': `bytes ${start}-${actualEnd}/${computedTotal}`,
+      'Content-Length': `${actualLength}`,
       'Accept-Ranges': 'bytes',
       'Cache-Control': 'no-cache, no-store, must-revalidate',
       'Access-Control-Allow-Origin': '*',

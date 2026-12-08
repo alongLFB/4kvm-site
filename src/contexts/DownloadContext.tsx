@@ -1,7 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
-import { downloadManager } from "@/lib/download-manager";
+import {
+  downloadManager,
+  PendingShareExport,
+  BatchExportResult,
+} from "@/lib/download-manager";
 import {
   DownloadTaskRecord,
   StorageQuotaInfo,
@@ -63,12 +67,7 @@ interface DownloadContextType {
   exportBatchVideos: (
     groupKey: string,
     taskIds: string[]
-  ) => Promise<{
-    exported: number;
-    failed: number;
-    cancelled: boolean;
-    method: "directory" | "sequential";
-  }>;
+  ) => Promise<BatchExportResult>;
   isExporting: boolean;
   exportingTaskId: string | null;
   batchExportState: {
@@ -77,6 +76,10 @@ interface DownloadContextType {
     total: number;
     currentTaskId?: string;
   } | null;
+  pendingShareExport: PendingShareExport | null;
+  confirmPendingShareExport: () => Promise<void>;
+  fallbackPendingDirectDownload: () => Promise<void>;
+  dismissPendingShareExport: () => void;
   playOfflineVideo: (taskId: string) => Promise<void>;
   currentOfflineVideo: OfflinePlaybackState | null;
   closeOfflinePlayer: () => void;
@@ -238,12 +241,16 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
     total: number;
     currentTaskId?: string;
   } | null>(null);
+  const [pendingShareExport, setPendingShareExport] = useState<PendingShareExport | null>(null);
 
   const exportVideo = useCallback(async (taskId: string) => {
     setIsExporting(true);
     setExportingTaskId(taskId);
     try {
-      await downloadManager.exportVideo(taskId);
+      const res = await downloadManager.exportVideo(taskId);
+      if (res.status === "needs_share_gesture") {
+        setPendingShareExport(res.payload);
+      }
     } catch (err: any) {
       console.error("[DownloadContext] 导出视频失败:", err);
       alert(err?.message || "导出视频异常，请稍后重试");
@@ -254,9 +261,9 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const exportBatchVideos = useCallback(
-    async (groupKey: string, taskIds: string[]) => {
+    async (groupKey: string, taskIds: string[]): Promise<BatchExportResult> => {
       if (taskIds.length === 0) {
-        return { exported: 0, failed: 0, cancelled: false, method: "sequential" as const };
+        return { exported: 0, failed: 0, cancelled: false, method: "sequential" };
       }
 
       setIsExporting(true);
@@ -272,14 +279,18 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
           });
         });
 
-        if (!result.cancelled && result.failed > 0) {
+        if (result.pendingShare) {
+          setPendingShareExport(result.pendingShare);
+        } else if (result.notice) {
+          alert(result.notice);
+        } else if (!result.cancelled && result.failed > 0) {
           alert(`批量导出完成：成功 ${result.exported} 集，失败 ${result.failed} 集`);
         }
         return result;
       } catch (err: any) {
         console.error("[DownloadContext] 批量导出失败:", err);
         alert(err?.message || "批量导出异常，请稍后重试");
-        return { exported: 0, failed: taskIds.length, cancelled: false, method: "sequential" as const };
+        return { exported: 0, failed: taskIds.length, cancelled: false, method: "sequential" };
       } finally {
         setIsExporting(false);
         setExportingTaskId(null);
@@ -288,6 +299,51 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  // 关键：在用户点击按钮的同步回调内立即调用 navigator.share，0ms 异步延迟，100% 满足 iOS PWA 瞬态手势要求
+  const confirmPendingShareExport = useCallback(async () => {
+    if (!pendingShareExport) return;
+    const payload = pendingShareExport;
+    try {
+      if (typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
+        await (navigator as any).share({
+          files: payload.files,
+          title: payload.title,
+        });
+        setPendingShareExport(null);
+        return;
+      }
+      throw new Error("当前浏览器不支持系统分享");
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        // 用户在系统分享面板点了取消，保留弹窗或关闭均可，这里关闭以免打扰
+        setPendingShareExport(null);
+        return;
+      }
+      console.error("[DownloadContext] 系统分享保存失败:", err);
+      alert("系统分享调起失败，可点击下方【直接下载文件】尝试保存。");
+    }
+  }, [pendingShareExport]);
+
+  const fallbackPendingDirectDownload = useCallback(async () => {
+    if (!pendingShareExport) return;
+    const taskIds = pendingShareExport.fallbackTaskIds;
+    setPendingShareExport(null);
+    for (let i = 0; i < taskIds.length; i++) {
+      try {
+        await downloadManager.forceDirectDownload(taskIds[i]);
+      } catch (err: any) {
+        alert(err?.message || "直接下载失败");
+      }
+      if (i < taskIds.length - 1) {
+        await new Promise((r) => setTimeout(r, 800));
+      }
+    }
+  }, [pendingShareExport]);
+
+  const dismissPendingShareExport = useCallback(() => {
+    setPendingShareExport(null);
+  }, []);
 
   const playOfflineVideo = useCallback(
     async (taskId: string) => {
@@ -341,6 +397,10 @@ export function DownloadProvider({ children }: { children: React.ReactNode }) {
     isExporting,
     exportingTaskId,
     batchExportState,
+    pendingShareExport,
+    confirmPendingShareExport,
+    fallbackPendingDirectDownload,
+    dismissPendingShareExport,
     playOfflineVideo,
     currentOfflineVideo,
     closeOfflinePlayer,
