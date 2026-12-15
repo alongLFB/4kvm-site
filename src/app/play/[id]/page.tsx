@@ -8,10 +8,12 @@ import { MovieCard } from "@/components/MovieCard";
 import { CreateRoomModal } from "@/components/CreateRoomModal";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { GATED_CONFIG } from "@/config/gated-sections";
-import { Film, Share2, Radio, Users, Loader2, Lock, ChevronDown, ArrowUpDown, Download, Star, Layers, Flame } from "lucide-react";
+import { Film, Share2, Radio, Users, Loader2, Lock, ChevronDown, ArrowUpDown, Download, Star, Layers, Flame, Cast } from "lucide-react";
 import { VodItem, WatchHistoryItem } from "@/lib/types";
 import { useOnlineWatcher } from "@/hooks/useOnlineWatcher";
 import { DownloadModal } from "@/components/DownloadModal";
+import { CastModal, ActiveCastControlBar } from "@/components/CastModal";
+import { castManager, ActiveCastState } from "@/lib/cast-manager";
 import { useAuthSync } from "@/contexts/AuthSyncContext";
 
 const VideoPlayer = dynamic(() => import("@/components/Player/ArtPlayer"), {
@@ -88,6 +90,8 @@ export default function PlayPage() {
   const [copied, setCopied] = useState(false);
   const [createRoomOpen, setCreateRoomOpen] = useState(false);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
+  const [castModalOpen, setCastModalOpen] = useState(false);
+  const [castState, setCastState] = useState<ActiveCastState | null>(null);
   const [isGatedLocked, setIsGatedLocked] = useState(false);
   const [passcodeModalOpen, setPasscodeModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -112,6 +116,40 @@ export default function PlayPage() {
   // Playback state restoration when opening/closing modal
   const wasPlayingRef = useRef(false);
   const playerRef = useRef<any>(null);
+
+  // 订阅三合一投屏状态（Google Cast / 电视码遥控）
+  useEffect(() => {
+    const unsub = castManager.subscribe(setCastState);
+    return unsub;
+  }, []);
+
+  // 电视端一集播完且开启自动连播时，自动切下一集并推送到电视
+  useEffect(() => {
+    const unsub = castManager.onRemoteEnded(() => {
+      if (!autoPlayNext || !item) return;
+      const src = item.sources[currentSourceIndex] || item.sources[0];
+      if (!src) return;
+      const nextIdx = currentEpIndex + 1;
+      if (nextIdx < src.episodes.length) {
+        const nextEp = src.episodes[nextIdx];
+        setInitialTime(0);
+        setHistoryPrompt(null);
+        setCurrentEpIndex(nextIdx);
+        void castManager.loadNewMedia({
+          vodId: item.id,
+          vodName: item.name,
+          episodeName: nextEp.name,
+          sourceName: src.sourceName,
+          poster: item.banner || item.pic,
+          url: nextEp.url,
+          currentTime: 0,
+          episodeIndex: nextIdx,
+          sourceIndex: currentSourceIndex,
+        });
+      }
+    });
+    return unsub;
+  }, [autoPlayNext, item, currentSourceIndex, currentEpIndex]);
 
   const loadVodDetail = (pinOverride?: string) => {
     if (!id) return;
@@ -409,6 +447,27 @@ export default function PlayPage() {
     setCurrentEpIndex(newEpIndex);
     saveWatchHistory(currentSourceIndex, newEpIndex, 0, 0);
 
+    // 若当前正在投屏，同步将新选集推送到电视并暂停本地播放器
+    if (castManager.getState() && item) {
+      const targetEp = currentSource.episodes[newEpIndex];
+      if (targetEp) {
+        void castManager.loadNewMedia({
+          vodId: item.id,
+          vodName: item.name,
+          episodeName: targetEp.name,
+          sourceName: currentSource.sourceName,
+          poster: item.banner || item.pic,
+          url: targetEp.url,
+          currentTime: 0,
+          episodeIndex: newEpIndex,
+          sourceIndex: currentSourceIndex,
+        });
+        setTimeout(() => {
+          playerRef.current?.pause?.();
+        }, 400);
+      }
+    }
+
     if (typeof window !== "undefined") {
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.set("ep", String(newEpIndex));
@@ -432,6 +491,28 @@ export default function PlayPage() {
     }
 
     saveWatchHistory(newSrcIndex, nextEpIndex, 0, 0);
+
+    // 若当前正在投屏，同步将新线路推送到电视并保留当前播放进度
+    if (castManager.getState() && item && targetSrc) {
+      const targetEp = targetSrc.episodes[nextEpIndex];
+      if (targetEp) {
+        const curCastTime = castManager.getState()?.currentTime || 0;
+        void castManager.loadNewMedia({
+          vodId: item.id,
+          vodName: item.name,
+          episodeName: targetEp.name,
+          sourceName: targetSrc.sourceName,
+          poster: item.banner || item.pic,
+          url: targetEp.url,
+          currentTime: curCastTime,
+          episodeIndex: nextEpIndex,
+          sourceIndex: newSrcIndex,
+        });
+        setTimeout(() => {
+          playerRef.current?.pause?.();
+        }, 400);
+      }
+    }
 
     if (typeof window !== "undefined") {
       const newUrl = new URL(window.location.href);
@@ -554,6 +635,18 @@ export default function PlayPage() {
             </div>
           )}
 
+          {/* 正在投屏时显示的实时电视遥控控制条 */}
+          {castState && (
+            <ActiveCastControlBar
+              castState={castState}
+              canPrevEpisode={currentEpIndex > 0}
+              canNextEpisode={currentEpIndex < currentSource.episodes.length - 1}
+              onPrevEpisode={() => handleEpisodeChange(currentEpIndex - 1)}
+              onNextEpisode={() => handleEpisodeChange(currentEpIndex + 1)}
+              onOpenCastModal={() => setCastModalOpen(true)}
+            />
+          )}
+
           {/* Video Player Container with Ambient Backlight Reflection */}
           <div className="relative rounded-2xl sm:rounded-3xl overflow-visible group/player">
             <div className="ambient-backlight" />
@@ -563,6 +656,8 @@ export default function PlayPage() {
                 title={`${item.name} - ${currentEpisode.name}`}
                 poster={item.banner || item.pic}
                 initialTime={initialTime}
+                isCasting={Boolean(castState)}
+                onCastClick={() => setCastModalOpen(true)}
                 getInstance={(art) => {
                   playerRef.current = art;
                 }}
@@ -604,13 +699,13 @@ export default function PlayPage() {
                 </div>
               </div>
 
-              {/* Action Buttons with Tactile Elevation - Balanced 3+1 mobile grid, single row on sm+ */}
-              <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+              {/* Action Buttons with Tactile Elevation - Balanced 4+1 mobile grid, single row on sm+ */}
+              <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
                 {/* Watch Party Button (Primary CTA: full-width hero row on mobile, inline on sm+) */}
                 <button
                   type="button"
                   onClick={handleOpenCreateRoom}
-                  className="col-span-3 sm:col-span-1 sm:order-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-black text-dark-950 flex items-center justify-center gap-1.5 transition-all shadow-[0_4px_20px_rgba(6,182,212,0.3)] active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="col-span-4 sm:col-span-1 sm:order-4 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-black text-dark-950 flex items-center justify-center gap-1.5 transition-all shadow-[0_4px_20px_rgba(6,182,212,0.3)] active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Users className="w-4 h-4 shrink-0" />
                   <span>邀请好友一起看</span>
@@ -631,7 +726,7 @@ export default function PlayPage() {
                       year: item.year,
                     });
                   }}
-                  className={`sm:order-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border active:scale-95 cursor-pointer whitespace-nowrap ${
+                  className={`sm:order-1 px-2 sm:px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all border active:scale-95 cursor-pointer whitespace-nowrap ${
                     favorited
                       ? "bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]"
                       : "bg-white/[0.06] hover:bg-white/[0.12] text-gray-200 border-white/10"
@@ -646,11 +741,26 @@ export default function PlayPage() {
                   <span>{favorited ? "已收藏" : "收藏"}</span>
                 </button>
 
+                {/* Cast to TV Button (3-in-1: Google Cast / AirPlay / TV Code) */}
+                <button
+                  type="button"
+                  onClick={() => setCastModalOpen(true)}
+                  className={`sm:order-2 px-2 sm:px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all border active:scale-95 cursor-pointer whitespace-nowrap ${
+                    castState
+                      ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-400/45 shadow-[0_0_15px_rgba(16,185,129,0.25)]"
+                      : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                  }`}
+                  title="投屏到电视 (支持 Google Cast / Apple AirPlay / 万能电视码)"
+                >
+                  <Cast className={`w-4 h-4 shrink-0 ${castState ? "animate-pulse" : ""}`} />
+                  <span>{castState ? "投屏中" : "投屏"}</span>
+                </button>
+
                 {/* Download Button */}
                 <button
                   type="button"
                   onClick={handleOpenDownloadModal}
-                  className="sm:order-2 px-2.5 sm:px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center justify-center gap-1.5 transition-all border border-cyan-500/35 hover:border-cyan-500/50 shadow-sm cursor-pointer active:scale-95 whitespace-nowrap"
+                  className="sm:order-3 px-2 sm:px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300 hover:text-cyan-200 flex items-center justify-center gap-1.5 transition-all border border-cyan-500/35 hover:border-cyan-500/50 shadow-sm cursor-pointer active:scale-95 whitespace-nowrap"
                   title="离线下载当前视频或全集"
                 >
                   <Download className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -661,7 +771,7 @@ export default function PlayPage() {
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="sm:order-4 px-2.5 sm:px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-gray-200 flex items-center justify-center gap-1.5 transition border border-white/10 active:scale-95 cursor-pointer whitespace-nowrap"
+                  className="sm:order-5 px-2 sm:px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-gray-200 flex items-center justify-center gap-1.5 transition border border-white/10 active:scale-95 cursor-pointer whitespace-nowrap"
                 >
                   <Share2 className="w-4 h-4 text-cyan-400 shrink-0" />
                   <span className="sm:hidden">{copied ? "已复制" : "分享"}</span>
@@ -877,6 +987,36 @@ export default function PlayPage() {
         currentEpIndex={currentEpIndex}
         onSelectEpisode={(epIdx) => handleEpisodeChange(epIdx)}
         onSelectSource={(srcIdx) => handleSourceChange(srcIdx)}
+      />
+
+      {/* 三合一无线投屏弹窗 (Google Cast / Apple AirPlay / 万能电视码 /tv) */}
+      <CastModal
+        isOpen={castModalOpen}
+        onClose={() => setCastModalOpen(false)}
+        media={{
+          vodId: item.id,
+          vodName: item.name,
+          episodeName: currentEpisode.name,
+          sourceName: currentSource.sourceName,
+          poster: item.banner || item.pic,
+          url: currentEpisode.url,
+          currentTime: playerRef.current?.currentTime || 0,
+          episodeIndex: currentEpIndex,
+          sourceIndex: currentSourceIndex,
+        }}
+        getVideoElement={() => {
+          const art = playerRef.current || (typeof window !== "undefined" ? (window as any).__4kvm_player__ : null);
+          return (art?.video as HTMLVideoElement | null) || null;
+        }}
+        getArtInstance={() =>
+          playerRef.current || (typeof window !== "undefined" ? (window as any).__4kvm_player__ : null)
+        }
+        onCastStarted={() => {
+          const art = playerRef.current || (typeof window !== "undefined" ? (window as any).__4kvm_player__ : null);
+          try {
+            art?.pause?.();
+          } catch {}
+        }}
       />
     </div>
   );

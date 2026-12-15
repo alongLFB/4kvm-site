@@ -12,6 +12,8 @@ interface ArtPlayerProps {
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   initialTime?: number;
   getInstance?: (art: Artplayer) => void;
+  onCastClick?: () => void;
+  isCasting?: boolean;
 }
 
 interface HudState {
@@ -25,6 +27,8 @@ interface HudState {
 const FULLSCREEN_ON_SVG = `<svg class="icon" width="22" height="22" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M625.777778 256h142.222222V398.222222h113.777778V142.222222H625.777778v113.777778zM256 398.222222V256H398.222222v-113.777778H142.222222V398.222222h113.777778zM768 625.777778v142.222222H625.777778v113.777778h256V625.777778h-113.777778zM398.222222 768H256V625.777778h-113.777778v256H398.222222v-113.777778z" fill="currentColor" /></svg>`;
 
 const FULLSCREEN_OFF_SVG = `<svg class="icon" width="22" height="22" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><path d="M768 298.666667h170.666667v85.333333h-256V128h85.333333v170.666667zM341.333333 384H85.333333V298.666667h170.666667V128h85.333333v256z m426.666667 341.333333v170.666667h-85.333333v-256h256v85.333333h-170.666667zM341.333333 640v256H256v-170.666667H85.333333v-85.333333h256z" fill="currentColor" /></svg>`;
+
+const CAST_SVG = `<svg class="icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>`;
 
 const isMobileDevice = () => {
   if (typeof window === "undefined") return false;
@@ -72,11 +76,26 @@ export default function VideoPlayer({
   onTimeUpdate,
   initialTime = 0,
   getInstance,
+  onCastClick,
+  isCasting = false,
 }: ArtPlayerProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<Artplayer | null>(null);
   const fsControlRef = useRef<HTMLElement | null>(null);
+  const castControlRef = useRef<HTMLElement | null>(null);
+  const onCastClickRef = useRef(onCastClick);
+  onCastClickRef.current = onCastClick;
+
+  useEffect(() => {
+    if (castControlRef.current) {
+      castControlRef.current.style.color = isCasting ? "#34d399" : "";
+      castControlRef.current.setAttribute(
+        "data-tooltip",
+        isCasting ? "投屏中（点击管理）" : "投屏到电视"
+      );
+    }
+  }, [isCasting]);
 
   const [isLandscape, setIsLandscape] = useState(false);
   const [isRealLandscape, setIsRealLandscape] = useState(false);
@@ -532,6 +551,7 @@ export default function VideoPlayer({
         preload: "auto",
         playsInline: true,
         "webkit-playsinline": "true",
+        "x-webkit-airplay": "allow",
         "x5-video-player-type": "h5",
         "x5-video-player-fullscreen": "true",
         "x5-playsinline": "true",
@@ -636,6 +656,24 @@ export default function VideoPlayer({
             alignItems: "center",
           },
         },
+        ...(onCastClickRef.current
+          ? [
+              {
+                name: "castButton",
+                position: "right" as const,
+                index: 60,
+                tooltip: isCasting ? "投屏中（点击管理）" : "投屏到电视",
+                html: `<i class="art-icon">${CAST_SVG}</i>`,
+                click: function () {
+                  onCastClickRef.current?.();
+                },
+                mounted: ($control: HTMLElement) => {
+                  castControlRef.current = $control;
+                  $control.style.color = isCasting ? "#34d399" : "";
+                },
+              },
+            ]
+          : []),
         {
           name: "customFullscreen",
           position: "right",
@@ -820,7 +858,7 @@ export default function VideoPlayer({
       {/* 移动端横屏模式下的沉浸式顶部返回条 */}
       {isLandscape && (
         <div
-          className={`absolute top-0 left-0 right-0 z-[65] flex items-center px-4 pt-3 pb-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent transition-opacity duration-300 pointer-events-auto ${
+          className={`absolute top-0 left-0 right-0 z-[65] flex items-center justify-between gap-2 px-4 pt-3 pb-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent transition-opacity duration-300 pointer-events-auto ${
             showLandscapeHeader
               ? "opacity-100"
               : "opacity-0 pointer-events-none"
@@ -855,13 +893,32 @@ export default function VideoPlayer({
                 d="M15 19l-7-7 7-7"
               />
             </svg>
-            <span className="truncate max-w-[200px] sm:max-w-[360px]">
+            <span className="truncate max-w-[180px] sm:max-w-[360px]">
               {title}
             </span>
             <span className="text-xs text-white/50 border-l border-white/20 pl-2 ml-1">
               退出横屏
             </span>
           </button>
+
+          {onCastClick && (
+            <button
+              type="button"
+              onClick={() => {
+                exitLandscape();
+                setTimeout(() => onCastClick(), 120);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border backdrop-blur-md text-xs font-bold transition shadow-lg cursor-pointer shrink-0 ${
+                isCasting
+                  ? "bg-emerald-500/30 border-emerald-400/50 text-emerald-200"
+                  : "bg-black/60 hover:bg-black/90 border-white/20 text-cyan-300"
+              }`}
+              title="投屏到电视"
+            >
+              <span className="inline-flex" dangerouslySetInnerHTML={{ __html: CAST_SVG }} />
+              <span>{isCasting ? "投屏中" : "投屏"}</span>
+            </button>
+          )}
         </div>
       )}
 
