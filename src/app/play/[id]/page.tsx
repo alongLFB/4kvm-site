@@ -8,7 +8,7 @@ import { MovieCard } from "@/components/MovieCard";
 import { CreateRoomModal } from "@/components/CreateRoomModal";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { GATED_CONFIG } from "@/config/gated-sections";
-import { Film, Share2, Radio, Users, Loader2, Lock, ChevronDown, ArrowUpDown, Download, Star, Layers, Flame, Cast } from "lucide-react";
+import { Film, Share2, Radio, Users, Loader2, Lock, ChevronDown, ArrowUpDown, Download, Star, Layers, Flame, Cast, Gauge } from "lucide-react";
 import { VodItem, WatchHistoryItem } from "@/lib/types";
 import { useOnlineWatcher } from "@/hooks/useOnlineWatcher";
 import { DownloadModal } from "@/components/DownloadModal";
@@ -105,6 +105,58 @@ export default function PlayPage() {
   const hasRestoredHistoryRef = useRef(false);
   const [isEpReversed, setIsEpReversed] = useState(false);
   const [isContentExpanded, setIsContentExpanded] = useState(false);
+  const [isTestingSources, setIsTestingSources] = useState(false);
+  const [sourceLatencies, setSourceLatencies] = useState<
+    Record<number, { status: "testing" | "ok" | "timeout"; ms?: number }>
+  >({});
+
+  // 切换影片时重置线路测速结果
+  useEffect(() => {
+    setSourceLatencies({});
+    setIsTestingSources(false);
+  }, [item?.id]);
+
+  // 客户端直连并发测速各播放源首包延迟（真实反映当前用户本地网络速度）
+  const handleSpeedTestSources = async () => {
+    if (!item?.sources || item.sources.length === 0 || isTestingSources) return;
+    setIsTestingSources(true);
+
+    const initial: Record<number, { status: "testing" | "ok" | "timeout"; ms?: number }> = {};
+    item.sources.forEach((_, idx) => {
+      initial[idx] = { status: "testing" };
+    });
+    setSourceLatencies(initial);
+
+    await Promise.all(
+      item.sources.map(async (src, idx) => {
+        const probeEp = src.episodes?.[currentEpIndex] || src.episodes?.[0];
+        if (!probeEp?.url) {
+          setSourceLatencies((prev) => ({ ...prev, [idx]: { status: "timeout" } }));
+          return;
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const start = performance.now();
+        try {
+          // 优先使用 no-cors 直接探测目标视频源域名 RTT，避免被 CORS 误判为失败
+          await fetch(probeEp.url, {
+            method: "GET",
+            mode: "no-cors",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          const ms = Math.max(1, Math.round(performance.now() - start));
+          setSourceLatencies((prev) => ({ ...prev, [idx]: { status: "ok", ms } }));
+        } catch {
+          clearTimeout(timer);
+          setSourceLatencies((prev) => ({ ...prev, [idx]: { status: "timeout" } }));
+        }
+      })
+    );
+
+    setIsTestingSources(false);
+  };
 
   const onlineStats = useOnlineWatcher({
     pageType: "play",
@@ -838,31 +890,90 @@ export default function PlayPage() {
         <div className="min-w-0 space-y-6">
           <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#0c0f18]/80 backdrop-blur-2xl border border-white/[0.08] shadow-2xl space-y-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-gray-400 mb-3">
-                <Radio className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span>切换播放源专线</span>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-gray-400">
+                  <Radio className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>切换播放源专线</span>
+                </div>
+                {item.sources.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleSpeedTestSources}
+                    disabled={isTestingSources}
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-cyan-500/15 text-[11px] font-bold text-cyan-300 border border-white/[0.08] hover:border-cyan-500/35 flex items-center gap-1 transition cursor-pointer active:scale-95 disabled:opacity-60"
+                    title="从您的当前网络并发探测各线路延迟"
+                  >
+                    {isTestingSources ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Gauge className="w-3 h-3" />
+                    )}
+                    <span>{isTestingSources ? "测速中..." : "一键测速"}</span>
+                  </button>
+                )}
               </div>
               <div className="flex flex-col gap-2">
-                {item.sources.map((src, idx) => {
-                  const isCurrent = idx === currentSourceIndex;
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => handleSourceChange(idx)}
-                      className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition-all duration-200 cursor-pointer active:scale-98 ${
-                        isCurrent
-                          ? "bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
-                          : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border border-white/[0.06]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />}
-                        <span className="truncate">{src.sourceName}</span>
-                      </span>
-                      <span className="text-[11px] opacity-70 font-mono shrink-0 whitespace-nowrap">共 {src.episodes.length} 集</span>
-                    </button>
-                  );
-                })}
+                {(() => {
+                  let fastestIdx = -1;
+                  let fastestMs = Infinity;
+                  for (const [k, v] of Object.entries(sourceLatencies)) {
+                    if (v.status === "ok" && typeof v.ms === "number" && v.ms < fastestMs) {
+                      fastestMs = v.ms;
+                      fastestIdx = Number(k);
+                    }
+                  }
+
+                  return item.sources.map((src, idx) => {
+                    const isCurrent = idx === currentSourceIndex;
+                    const lat = sourceLatencies[idx];
+                    const isFastest = fastestIdx === idx && lat?.status === "ok";
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleSourceChange(idx)}
+                        className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition-all duration-200 cursor-pointer active:scale-98 ${
+                          isCurrent
+                            ? "bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
+                            : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 border border-white/[0.06]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />}
+                          <span className="truncate">{src.sourceName}</span>
+                          {isFastest && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0">
+                              最快
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-2 shrink-0 whitespace-nowrap font-mono">
+                          {lat?.status === "testing" && (
+                            <Loader2 className="w-3 h-3 animate-spin text-gray-400" />
+                          )}
+                          {lat?.status === "ok" && typeof lat.ms === "number" && (
+                            <span
+                              className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                                lat.ms < 300
+                                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                  : lat.ms < 800
+                                  ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                  : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                              }`}
+                            >
+                              {lat.ms}ms
+                            </span>
+                          )}
+                          {lat?.status === "timeout" && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                              超时
+                            </span>
+                          )}
+                          <span className="text-[11px] opacity-70">共 {src.episodes.length} 集</span>
+                        </span>
+                      </button>
+                    );
+                  });
+                })()}
               </div>
             </div>
 

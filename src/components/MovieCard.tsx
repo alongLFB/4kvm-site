@@ -18,6 +18,8 @@ export function MovieCard({ item, onCreateRoom }: MovieCardProps) {
           alt={item.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
         />
 
         {/* Ambient Top Shadow Overlay */}
